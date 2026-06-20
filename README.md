@@ -4,7 +4,7 @@ A wearable gesture-control system — IMU-based motion detection that turns hand
 
 <!-- Add your photo/diagram below -->
 <p align="center">
-  <img src="lyra-preview.jpg" alt="LYRA prototype" width="500">
+  <img src="lyra-preview.jpeg" alt="LYRA prototype" width="500">
 </p>
 
 ---
