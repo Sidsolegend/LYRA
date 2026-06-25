@@ -1,0 +1,32 @@
+name: lyra_app
+description: LYRA — wrist gesture controller companion (calibration onboarding UX).
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  # Bumped from 3.10.0: the app now uses Color.withValues (Flutter 3.27+) and
+  # SemanticsService.sendAnnouncement (Flutter 3.35+), which replaced the
+  # deprecated withOpacity / SemanticsService.announce.
+  flutter: '>=3.35.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Real BLE feature stream (see ble_lyra_device.dart):
+  flutter_blue_plus: ^1.32.0
+  # Runtime BLE permissions (BLUETOOTH_SCAN/CONNECT on Android 12+). Range spans
+  # the recent majors so it resolves on current Flutter regardless of which is live.
+  permission_handler: '>=11.0.0 <13.0.0'
+  # Persists profile, active mode, calibrated flag, and custom gestures.
+  shared_preferences: ^2.2.0
+  # Saving / sharing the collected CSV in a real build:
+  # path_provider: ^2.1.0
+  # share_plus: ^9.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

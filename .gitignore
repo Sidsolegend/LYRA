@@ -1,0 +1,22 @@
+# OS / editor cruft
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Flutter / Dart build artifacts (app/ has its own .gitignore too)
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+**/.dart_tool/
+**/build/
+
+# Arduino build output
+*.bin
+*.elf
+
+# Python
+__pycache__/
+*.pyc
+
+# Local agent context
