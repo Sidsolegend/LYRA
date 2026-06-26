@@ -1,148 +1,145 @@
 # LYRA → EV3 robotic arm
 
-Drive a LEGO EV3 arm live from LYRA wrist gestures.
+Drive a LEGO EV3 arm **live from LYRA wrist gestures** — and/or play standalone
+preset/recorded routines on the arm. **Working end-to-end** as of 2026-06-27.
+
+## Architecture (what actually works)
 
 ```
-  wrist ESP32 ──gesture events──► your Mac ──commands over SSH──► EV3 brick
-  lyra_ev3_bridge.ino    │        lyra_to_ev3.py                  lyra_arm.py
-                         └─ USB serial (default) or BLE
+  wrist ESP32 ──USB serial──► Mac ──ssh──► Raspberry Pi ──USB──► EV3 brick
+  lyra_ev3_bridge.ino   lyra_to_ev3.py    (192.168.86.34)      lyra_arm.py
 ```
 
-The wrist only *reports* gestures (`FLICK,R`). The **mapping** lives in a Python
-script on the Mac, so you tune it without reflashing. The **EV3** just executes
-motor commands.
-
-> **Input mode.** The firmware emits each gesture both over BLE *and* to USB
-> serial. The bridge defaults to **serial** (`--serial`) — it's the most reliable
-> and was what we brought up on. BLE (`--ble`) is supported but the ESP32's
-> advertised name can be flaky/cached; use serial unless you specifically want
-> the wrist untethered from the Mac.
-
-## Pieces (all in this repo)
+**Why the Pi:** this Mac (macOS Darwin 25) can't network with the EV3 at all — no
+USB-RNDIS driver, and Apple removed Bluetooth-PAN sharing. The **Raspberry Pi runs
+Linux**, which talks to the EV3 over USB out of the box, so it's the hub. The wrist
+stays on the Mac (powered + gestures over serial); the Mac relays commands to the
+brick through the Pi.
 
 | File | Runs on | Role |
 |---|---|---|
-| `firmware/lyra_ev3_bridge/lyra_ev3_bridge.ino` | ESP32 (wrist) | Same hybrid classifier as the daily build; emits gesture events over BLE-UART instead of HID keys. |
-| `bridge/lyra_to_ev3.py` | Mac/PC | Reads gestures over USB serial (default) or BLE, maps them to arm commands, pipes them to the brick over SSH. |
-| `ev3/lyra_arm.py` | EV3 brick | Pybricks MicroPython. Homes, self-tests, then runs one command per stdin line. |
+| `firmware/lyra_ev3_bridge/lyra_ev3_bridge.ino` | ESP32 (wrist) | Same classifier as the daily build; emits gesture events over serial (+BLE). |
+| `bridge/lyra_to_ev3.py` | Mac | Reads gestures (serial), maps to arm commands, pipes them Mac→Pi→EV3. Can `--record` a session. |
+| `ev3/lyra_arm.py` | EV3 brick | Pybricks controller; runs a command loop (`BASE± LIFT± GRIP RAISE PARK …`). |
+| `ev3/lyra_routines.py` | EV3 brick | Standalone routine player — presets + recorded sessions, button-driven, no computer needed. |
+| `ev3/jog.py` `jog_base.py` `range_test.py` | EV3 brick | One-off tuning helpers. |
 
-## Wiring (must match `lyra_arm.py`)
+## Wiring (confirmed)
 
-| Port | Part | Role |
+| Port | Part | Notes |
 |---|---|---|
-| **A** | Large motor | Base rotate |
-| **B** | Large motor | Shoulder / lift |
-| **C** | Medium motor | Gripper |
-| **S1** | Touch sensor | Base home switch *(optional)* |
-| **S3** | Color sensor | Unused in v1 *(optional)* |
+| **A** | base rotate | `+` = right (max 270°), `-` = left (max 360°). High-geared. |
+| **B** | lift | `-` = **up**, sags to bottom (0) when released; `-180` top, `-160` travel-clearance. |
+| **C** | gripper | firm grip (duty 75). |
+| **S1** | touch sensor | present but NOT a base limit — auto-home is disabled. |
 
-## Gesture → arm mapping (v1)
+Brick connects to the **Pi** by a **mini-USB → USB-A** cable: mini-USB into the brick's
+small **"PC" port** (by the SD slot, *not* the rectangular host port), USB-A into the Pi.
 
-| Gesture | Arm action |
+## Gesture → arm mapping (edit `MAPPING` in `bridge/lyra_to_ev3.py`)
+
+| Gesture | Arm |
 |---|---|
-| **Double-flick** | ARM / DISARM (safety toggle — nothing moves while disarmed) |
-| **Flick right / left** | Base rotate right / left (one step) |
-| **Twist CW / CCW** | Lift up / down (one step) |
-| **Pinch** | Gripper open ↔ close (toggle) |
+| Double-flick | ARM / DISARM (nothing moves while disarmed) |
+| Flick R / L | base right / left *(wait ~2s between flicks — see note)* |
+| Twist CW / CCW | lift up / down |
+| Pinch | gripper open ↔ close |
 
-Edit `MAPPING` at the top of `bridge/lyra_to_ev3.py` to change any of this.
+> **Flick timing gotcha:** the firmware can't tell a single flick from the first half
+> of a double-flick until ~1.4s passes, so **space single flicks ~2s apart** or they
+> pair into a double-flick (disarm). Twist & pinch fire instantly.
 
 ---
 
-## Bring-up order (do these in sequence)
+## RUN IT YOURSELF — live gesture control
 
-### ① Verify the brick (do this the moment it's powered + wired)
+One-time setup (SSH keys Mac→Pi and Pi→EV3, SD image, deployed code) is already done.
+Each session, from the **Mac**:
 
-Boot the EV3. **First, confirm what's on the SD card** — this whole guide assumes
-the **LEGO EV3 MicroPython (Pybricks)** image:
+**1. Power on** the EV3 (wait for the **green** light + menu) and the Pi. Plug the
+**EV3 into the Pi** (mini-USB "PC" port → Pi USB-A).
 
-- A Pybricks/ev3dev SD shows a **text-based menu** ("File Browser", "Device
-  Browser", "Wireless and Networks"…) on a black screen.
-- The **stock LEGO firmware** shows the red/grey LEGO icon menus. ← if you see
-  this, we need to flash an EV3 MicroPython SD card first; tell me and I'll walk
-  you through it.
+**2. On the EV3 brick screen:** `Wireless and Networks → All Network Connections →
+Wired → Connect`. Open that connection's details and **note its IP** (a `169.254.x.x`
+link-local address — it can change between sessions).
 
-### ② Prove the wiring (no wrist, no Mac yet)
-
-Copy `ev3/lyra_arm.py` onto the brick and run it standalone. Easiest path is the
-**VS Code "LEGO MINDSTORMS EV3 MicroPython" extension** (connect over USB,
-Download + Run). Or over SSH (ev3dev creds are user `robot`, password `maker`):
-
+**3. Bring up the Pi's USB link** (gives the Pi an address on the brick's subnet).
+Run in your terminal with a leading `!` so it can prompt for the **Pi password**:
 ```bash
-scp ev3/lyra_arm.py robot@ev3dev.local:~/
-ssh robot@ev3dev.local "brickrun -r -- pybricks-micropython ~/lyra_arm.py"
+ssh -t sidsolegend@192.168.86.34 'sudo ip addr add 169.254.1.1/16 dev usb0'
+```
+Verify the Pi can reach the brick (use the IP from step 2):
+```bash
+ssh sidsolegend@192.168.86.34 'ping -c2 169.254.172.176'
 ```
 
-On launch it **homes the base** (if the touch sensor is wired) and **jogs each
-motor** A→B→C a little. Watch:
-- Each motor moves → port is right.
-- Wrong motor moves for "base/lift/grip" → swap the cables (or swap `Port.A/B/C`).
-- Base homes the wrong way → flip the sign of `HOME_SPEED`.
+**4. Plug the wrist (ESP32) into the Mac.** If its screen/serial spews garbage on
+boot, **press the EN button once** (the bridge opens the port without resetting it,
+so EN sticks).
 
-It then prints `READY` and waits. You can type commands straight in (the SSH
-session's stdin), e.g. `BASE+`, `LIFT-`, `GRIP`, then Enter.
-
-### ③ Flash the wrist
-
-In Arduino IDE, open `firmware/lyra_ev3_bridge/lyra_ev3_bridge.ino`, select your
-ESP32 board, **Upload**. (Same NimBLE-Arduino 2.x library as the calibration
-build. **Do not** "Erase All Flash Contents" — it keeps your calibrated NVS
-profile.) It advertises as **`LYRA-ARM`**.
-
-### ④ Run the bridge on the Mac
-
+**5. (only if code changed) Redeploy** to the brick via the Pi:
 ```bash
-pip install -r bridge/requirements.txt          # pyserial (+ bleak for --ble)
-python3 bridge/lyra_to_ev3.py --serial --dry-run   # first: confirm gestures arrive
-python3 bridge/lyra_to_ev3.py --serial             # then: full pipeline to the EV3
+cd ~/Desktop/LYRA
+for f in lyra_arm.py lyra_routines.py; do
+  scp ev3/$f sidsolegend@192.168.86.34:~/$f
+  ssh sidsolegend@192.168.86.34 "scp ~/$f robot@169.254.172.176:~/$f"
+done
 ```
 
-`--dry-run` reads the wrist and prints each gesture + the command it *would*
-send, without touching the EV3 — the safest way to confirm the wrist half works.
-Drop the flag for the real thing.
+**6. Run the bridge** (first time: `pip install -r bridge/requirements.txt`):
+```bash
+cd ~/Desktop/LYRA
+python3 -u bridge/lyra_to_ev3.py --serial                       # LIVE control
+# python3 -u bridge/lyra_to_ev3.py --serial --dry-run           # test gestures, no movement
+# python3 -u bridge/lyra_to_ev3.py --serial --record myrun.lyra # live + capture a routine
+```
+If the brick's IP isn't `169.254.172.176`, add `--ev3-target robot@<that-ip>`.
+The brick **beeps** and prints `READY` when connected.
 
-The port auto-detects (`/dev/cu.usbserial-*`); pass it explicitly if needed:
-`--serial /dev/cu.usbserial-0001`. For the BLE path instead, use `--ble`.
+**7. Drive it:** **double-flick to ARM**, then flick (base), twist (lift), pinch (grip).
+**Ctrl-C** to stop — the arm **parks back to start** automatically.
 
-> Two serial gotchas: **close the Arduino Serial Monitor first** (only one
-> program can hold the port), and the **ESP32 resets when the port opens** — hold
-> the wrist still for ~1 s so its boot gyro-calibration is clean.
+---
 
-**To operate:** double-flick to **ARM**, then flick/twist/pinch. Double-flick
-again to disarm.
+## Standalone routines (no Mac, no wrist)
+
+`ev3/lyra_routines.py` plays choreographed **presets** and **recorded gesture
+sessions** straight on the brick — deploy once, unplug, run from the brick.
+
+**Play:** run it on the brick (VS Code "Run", or `ssh …pi… "ssh …ev3… 'brickrun -r --
+pybricks-micropython ~/lyra_routines.py'"`, or from the brick's File Browser). Use
+**Up/Down** to pick a routine, **Center** to play; it parks at the end.
+
+**Record your own** (the "gesture → preset" workflow):
+1. `python3 -u bridge/lyra_to_ev3.py --serial --record mymove.lyra`
+2. Gesture the sequence you want, then **Ctrl-C**.
+3. Copy `mymove.lyra` to the brick next to `lyra_routines.py`:
+   ```bash
+   scp mymove.lyra sidsolegend@192.168.86.34:~/ && \
+   ssh sidsolegend@192.168.86.34 "scp ~/mymove.lyra robot@169.254.172.176:~/"
+   ```
+4. It shows up in the menu prefixed `*`. (A `.lyra` file is just `COMMAND DELAY_MS` lines.)
+
+Edit the `PRESETS` dict at the top of `lyra_routines.py` to hand-write routines.
 
 ---
 
 ## Tuning
-
-- **Motion size / speed / limits** → constants at the top of `ev3/lyra_arm.py`
-  (`BASE_STEP`, `LIFT_STEP`, `*_SPEED`, `BASE_MIN/MAX`, `LIFT_MIN/MAX`, `GRIP_DUTY`).
-- **Which gesture does what** → `MAPPING` in `bridge/lyra_to_ev3.py`.
-- **Gesture sensitivity** → flash the calibration build + push a profile from the
-  LYRA app; this firmware reads the same NVS (`gyroFloor`, `ratioCut`, customs).
+- Motion/limits/steps → constants at the top of `ev3/lyra_arm.py` **and**
+  `ev3/lyra_routines.py` (keep them in sync). Helpers: `jog.py`, `jog_base.py`,
+  `range_test.py`.
+- Gesture→command mapping → `MAPPING` in `bridge/lyra_to_ev3.py` (no reflashing).
+- Gesture sensitivity → flash the calibration build + push a profile from the LYRA app
+  (this firmware reads the same NVS).
 
 ## Troubleshooting
+- **ESP32 boot loop / garbage on serial** → press **EN** once (the bridge already opens
+  the port without holding the reset line; if you hand-roll a reader, set `dtr=rts=False`).
+- **`ping <brick-ip>` fails from the Pi** → the brick fell back to a *different*
+  `169.254.x.x` (re-read it in step 2) or the Pi's `usb0` lost its IP (redo step 3).
+- **Single flicks not firing / it keeps disarming** → space flicks ~2s apart.
+- **Arm lurches into its base end-stop** → don't re-enable `home()` until a touch sensor
+  is positioned as a real base limit.
+- **`brickrun: not found`** → wrong SD image; needs the EV3 MicroPython (Pybricks) card.
 
-- **Serial port won't open / "resource busy"** → close the Arduino Serial Monitor
-  (or any other app holding the port).
-- **`Could not find 'LYRA-ARM'` (--ble)** → ESP32 name caching is flaky; just use
-  `--serial`. Otherwise: wrist not powered/flashed, or macOS Bluetooth permission
-  not granted to your terminal.
-- **Gestures print but the arm doesn't move** → run the EV3 step alone (②); check
-  SSH reachability (`ssh robot@ev3dev.local`) and the `--ev3-host` value.
-- **`brickrun: not found`** → the SD isn't the Pybricks image (see ①).
-- **Arm moves the wrong axis** → swap cables or remap `Port.A/B/C` in `lyra_arm.py`.
-
-## Open decisions / not done yet
-
-- **Wrist → Mac is USB serial** for now (brought up + confirmed working). BLE is
-  in the firmware too but the advertised name is flaky; revisit if we want the
-  wrist untethered.
-- **Mac → EV3 transport is SSH-stdin** (robust, needs no extra brick libraries).
-  Confirmed once the brick is reachable at `ev3dev.local`. If you'd rather go
-  wireless brick-side, we can switch to Wi-Fi (same SSH) or Bluetooth.
-- **Auto color-sort mode** (drop object → color sensor sorts it) is a planned
-  second mode, switched in via a future gesture. Not built yet.
-- `sys.stdin.readline()` on the LEGO MicroPython image is assumed available
-  (it's the standard unix-port stream) — verified in step ②.
-```
+See `app/NOTES.md` for the app↔firmware contract and the wider project context.

@@ -19,11 +19,19 @@ LYRA/
 ├── firmware/     ESP32 Arduino sketches
 │   ├── lyra_calibration_stream_new/   calibration + BLE streaming (the app talks to this)
 │   ├── newlyra_final/                 daily media controller (HID keyboard)
+│   ├── lyra_ev3_bridge/               emits gesture events (serial/BLE) for the EV3 arm
 │   ├── lyra_collect_serialnew/        serial datalogging for ML data collection
 │   └── archive/                       earlier experimental sketches
+├── ev3/          EV3 robotic-arm control (Pybricks): lyra_arm.py, lyra_routines.py, tuning helpers
+├── bridge/       Mac-side bridge that turns wrist gestures into EV3 arm commands
 ├── research/     gesture-log analysis (Python, stdlib-only) + figures + raw data
+├── EV3.md        full EV3-arm guide: architecture, run-it-yourself, routines, tuning
 └── lyra-preview.jpeg
 ```
+
+> **Bonus build — gesture-controlled robotic arm.** LYRA can drive a LEGO EV3 arm
+> live from wrist gestures (flick = base, twist = lift, pinch = grip), or play
+> standalone preset/recorded routines on the arm. See **[`EV3.md`](EV3.md)**.
 
 ---
 
