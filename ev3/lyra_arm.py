@@ -39,21 +39,29 @@ ev3 = EV3Brick()
 # ----------------------------------------------------------------------------
 # Tuning -- all the numbers you'll want to play with live here.
 # ----------------------------------------------------------------------------
-BASE_SPEED = 180          # deg/s for base moves
-LIFT_SPEED = 200          # deg/s for lift moves
+BASE_SPEED = 150          # deg/s for base moves
+LIFT_SPEED = 130          # deg/s for lift moves
 GRIP_SPEED = 200          # deg/s for the gripper
 
-BASE_STEP  = 20           # degrees the base turns per flick
-LIFT_STEP  = 15           # degrees the lift moves per twist
+BASE_STEP  = 60           # base motor-deg per step (base is high-geared)
+LIFT_STEP  = 45           # lift motor-deg per step
 
-BASE_MIN, BASE_MAX = -120, 120   # software limits so we never over-rotate
-LIFT_MIN, LIFT_MAX = -10, 90
+# Base: + = right, - = left (confirmed on hardware). Lots of range; left has far
+# more than right. Generous limits, relative to wherever the base sits at launch
+# (there's no home switch). Tighten if the base's cables ever start to tug.
+BASE_MIN, BASE_MAX = -360, 270
 
-GRIP_DUTY  = 50           # how hard the gripper squeezes (% torque) before it
-                          # counts as "closed on something"
-HOME_SPEED = -120         # direction/speed to drive the base toward the switch
-                          # (flip the sign if it homes the wrong way)
-HOME_TIMEOUT_MS = 4000    # give up homing after this long
+# Lift: - = UP, 0 = bottom. It SAGS to the bottom whenever a motor is released,
+# so the program must stay running to keep holding it. -180 is the physical top.
+# The base only clears obstacles with the lift raised, so base moves auto-raise
+# the lift to LIFT_TRAVEL first.
+LIFT_TOP    = -180        # most-up (physical max)
+LIFT_BOTTOM = 0           # rest / sagged-down
+LIFT_TRAVEL = -160        # clearance the lift must reach before the base swings
+
+GRIP_DUTY  = 75           # gripper squeeze torque (%) before "closed" (firmer grip)
+HOME_SPEED = -120         # home() is unused by default; kept for manual HOME
+HOME_TIMEOUT_MS = 4000
 
 
 def clamp(v, lo, hi):
@@ -106,15 +114,31 @@ def home():
     ev3.screen.print("Homed." if touch.pressed() else "Home timed out")
 
 
+def ensure_lift_clear():
+    """Raise the lift to travel-clearance height (and hold) so the base can
+    swing without colliding. No-op if it's already at/above clearance."""
+    global lift_target
+    if lift_target > LIFT_TRAVEL:          # currently lower than clearance
+        lift_target = LIFT_TRAVEL
+        lift.run_target(LIFT_SPEED, lift_target)   # wait until fully raised
+
+
 def base_step(delta):
     global base_target
+    ensure_lift_clear()                    # never swing the base with the lift low
     base_target = clamp(base_target + delta, BASE_MIN, BASE_MAX)
     base.run_target(BASE_SPEED, base_target, wait=False)
 
 
-def lift_step(delta):
+def lift_up():
     global lift_target
-    lift_target = clamp(lift_target + delta, LIFT_MIN, LIFT_MAX)
+    lift_target = clamp(lift_target - LIFT_STEP, LIFT_TOP, LIFT_BOTTOM)
+    lift.run_target(LIFT_SPEED, lift_target, wait=False)
+
+
+def lift_down():
+    global lift_target
+    lift_target = clamp(lift_target + LIFT_STEP, LIFT_TOP, LIFT_BOTTOM)
     lift.run_target(LIFT_SPEED, lift_target, wait=False)
 
 
@@ -126,6 +150,20 @@ def grip_toggle():
     else:
         grip.run_until_stalled(-GRIP_SPEED, then=Stop.HOLD, duty_limit=GRIP_DUTY)
         grip_open = True
+
+
+def park():
+    """Return to the launch 'zero': base centered, lift lowered, then release.
+    Runs before the program stops so the arm always ends where it started."""
+    global base_target, lift_target, grip_open
+    ensure_lift_clear()                          # lift up so the base can swing back
+    base_target = 0
+    base.run_target(BASE_SPEED, 0)               # base back to start (wait)
+    grip.run_until_stalled(-GRIP_SPEED, then=Stop.COAST, duty_limit=GRIP_DUTY)
+    grip_open = True                             # always leave the gripper OPEN
+    lift_target = LIFT_BOTTOM
+    lift.run_target(LIFT_SPEED, LIFT_BOTTOM)      # lower the lift gently to its start
+    base.stop(); lift.stop(); grip.stop()        # release all motors
 
 
 def selftest():
@@ -146,11 +184,13 @@ def selftest():
 
 
 def dispatch(cmd):
-    if   cmd == "BASE+": base_step(+BASE_STEP)
-    elif cmd == "BASE-": base_step(-BASE_STEP)
-    elif cmd == "LIFT+": lift_step(+LIFT_STEP)
-    elif cmd == "LIFT-": lift_step(-LIFT_STEP)
+    if   cmd == "BASE+": base_step(+BASE_STEP)   # right
+    elif cmd == "BASE-": base_step(-BASE_STEP)   # left
+    elif cmd == "LIFT+": lift_up()               # up
+    elif cmd == "LIFT-": lift_down()             # down
     elif cmd == "GRIP":  grip_toggle()
+    elif cmd == "RAISE": ensure_lift_clear()     # lift to travel/clearance height
+    elif cmd == "PARK":  park()                  # return to start position
     elif cmd == "HOME":  home()
     elif cmd == "STOP":  base.hold(); lift.hold(); grip.hold()
     elif cmd == "TEST":  selftest()
@@ -171,10 +211,13 @@ ev3.speaker.beep()
 # current base position as zero. Re-enable home() once a touch sensor is wired
 # at the base's zero. Run the self-test on demand with the TEST command.
 base.reset_angle(0)
+lift.reset_angle(0)     # the lift sags to its bottom when released -> call it 0
 print("READY")          # the controller waits for this line
 
 while True:
     line = sys.stdin.readline()
-    if not line:        # stdin closed (bridge disconnected) -> exit cleanly
+    if not line:        # stdin closed (controller disconnected)
         break
     dispatch(line.strip().upper())
+
+park()                  # always return to the start position before stopping
