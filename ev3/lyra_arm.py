@@ -129,16 +129,18 @@ def grip_toggle():
 
 
 def selftest():
-    """Jog every motor a little so you can confirm each port is wired right."""
+    """Gently twitch every motor so you can confirm each port + direction.
+    Angles are deliberately small/slow so a tightly-geared joint can't slam
+    into its end-stop. Bump them up once you know each joint's safe range."""
     ev3.screen.clear()
     ev3.screen.print("Self-test:")
-    for name, m, ang in (("A base", base, 60), ("B lift", lift, 45),
-                         ("C grip", grip, 45)):
+    for name, m, ang in (("A base", base, 15), ("B lift", lift, 15),
+                         ("C grip", grip, 20)):
         ev3.screen.print("  " + name)
-        m.run_angle(150, ang)
-        wait(150)
-        m.run_angle(150, -ang)
-        wait(150)
+        m.run_angle(80, ang)
+        wait(250)
+        m.run_angle(80, -ang)
+        wait(250)
     ev3.speaker.beep()
     ev3.screen.print("Self-test done")
 
@@ -161,11 +163,15 @@ def dispatch(cmd):
 # Main: home, self-test, then loop on stdin.
 # ----------------------------------------------------------------------------
 ev3.screen.clear()
-ev3.screen.print("LYRA arm")
+ev3.screen.print("LYRA arm ready")
 ev3.speaker.beep()
-home()
-selftest()
-print("READY")          # the bridge waits for this line
+# NOTE: auto-home + auto-selftest are intentionally OFF. Homing drove the base
+# into its end-stop because the touch sensor isn't set up as a base limit
+# switch, and we don't want the arm lurching on every launch. We just treat the
+# current base position as zero. Re-enable home() once a touch sensor is wired
+# at the base's zero. Run the self-test on demand with the TEST command.
+base.reset_angle(0)
+print("READY")          # the controller waits for this line
 
 while True:
     line = sys.stdin.readline()
