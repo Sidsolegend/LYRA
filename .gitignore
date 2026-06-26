@@ -20,3 +20,10 @@ __pycache__/
 *.pyc
 
 # Local agent context
+
+# Personal / working photos (not for the public repo)
+IMG_*.jpeg
+IMG_*.jpg
+IMG_*.JPG
+IMG_*.HEIC
+IMG_*.heic
