@@ -36,10 +36,12 @@
 // changes again the compiler errors instead of silently not calling them --
 // which is exactly the bug that made notify() never fire on 2.x.
 //
-// NOTE: this build still carries V1's hardcoded gyro bias (no boot auto-cal /
-// rest re-zero -- those live in the datalog + HID builds). Bias drift affects
-// the STREAMED values, not the write-back. Port the drift block here if you
-// plan long calibration sessions.
+// GYRO BIAS (UPDATED): this build now has the same boot-time auto-cal + rest
+// re-zero + "@zero" command as the datalog/HID builds (the Day-8 fix). Previously
+// it carried only V1's hardcoded bias, so the STREAMED features that drive the
+// app's calibration math were built on a stale/wrong zero -- meaning a calibration
+// session could bake a correction on top of an already-wrong baseline. With the
+// fix, the streamed values are referenced to a fresh, drift-corrected bias.
 
 #include <Wire.h>
 #include <NimBLEDevice.h>
@@ -60,7 +62,19 @@ Preferences prefs;
 #define MPU_ADDR 0x68
 const float ACCEL_SCALE = 8192.0;  // +/-4g (matched to register 0x1C = 0x08)
 const float GYRO_SCALE = 16.4;     // +/-2000dps
-const int32_t GX0 = 34, GY0 = 657, GZ0 = 152;
+// Gyro zero-rate bias. Ported from newlyra_final.ino / lyra_collect_serialnew.ino
+// (the validated Day-8 fix): these were `const` hardcoded here, which left the
+// STREAMED calibration features built on a stale/wrong baseline. Now mutable so
+// they're boot-measured and drift-corrected at rest -- so calibration sessions
+// run on this build are trustworthy, not baking a correction on a wrong zero.
+int32_t GX0 = 34, GY0 = 657, GZ0 = 152;          // seeded; overwritten at boot
+const float   REST_ACCEL_BAND = 0.05;            // |accelMag-1g| < this == still
+const float   REST_GYRO_BAND  = 8.0;             // every axis < this dps == still
+const int     REST_SAMPLES    = 40;              // ~0.4 s still -> consider re-zero
+const int32_t DRIFT_CLAMP     = 120;             // re-zero may move <= ~7 dps from trusted
+int32_t  GX0ref = 34, GY0ref = 657, GZ0ref = 152;
+int64_t  restSumX = 0, restSumY = 0, restSumZ = 0;
+int      restN = 0;
 
 const int WINDOW = 60;
 float accelBuf[WINDOW], gxBuf[WINDOW], gyBuf[WINDOW], gzBuf[WINDOW];
@@ -276,6 +290,37 @@ void streamRow(const String& row) {
   }
 }
 
+// Average raw gyro while still to (re)establish the trusted zero. Used at boot
+// and by the "@zero" serial command. (Day-8 fix, ported from the HID/datalog builds.)
+void calibrateGyroBias(int samples) {
+  int64_t sx = 0, sy = 0, sz = 0;
+  int16_t mnx = 32767, mny = 32767, mnz = 32767;
+  int16_t mxx = -32768, mxy = -32768, mxz = -32768;
+  int got = 0;
+  for (int i = 0; i < samples; i++) {
+    uint8_t d[14];
+    if (readMPU(0x3B, 14, d)) {
+      int16_t rx = (d[8] << 8) | d[9];
+      int16_t ry = (d[10] << 8) | d[11];
+      int16_t rz = (d[12] << 8) | d[13];
+      sx += rx; sy += ry; sz += rz;
+      mnx = min(mnx, rx); mxx = max(mxx, rx);
+      mny = min(mny, ry); mxy = max(mxy, ry);
+      mnz = min(mnz, rz); mxz = max(mxz, rz);
+      got++;
+    }
+    delay(3);
+  }
+  if (got > 0) { GX0 = sx / got; GY0 = sy / got; GZ0 = sz / got; }
+  GX0ref = GX0; GY0ref = GY0; GZ0ref = GZ0;
+  restSumX = restSumY = restSumZ = 0; restN = 0;
+  Serial.print("# gyro zero: GX0="); Serial.print(GX0);
+  Serial.print(" GY0="); Serial.print(GY0);
+  Serial.print(" GZ0="); Serial.println(GZ0);
+  int spread = max((int)(mxx - mnx), max((int)(mxy - mny), (int)(mxz - mnz)));
+  if (spread > 400) Serial.println("# WARNING: motion during cal -- hold still & redo");
+}
+
 void setup() {
   Serial.begin(115200);
   Serial.setTimeout(50);
@@ -284,6 +329,10 @@ void setup() {
   writeMPU(0x6B, 0x00); delay(100);
   writeMPU(0x1B, 0x18); delay(100); // gyro range +/-2000dps
   writeMPU(0x1C, 0x08); delay(100); // accel range +/-4g
+
+  Serial.println("# Calibrating gyro zero -- hold the device STILL...");
+  delay(300);
+  calibrateGyroBias(200);
 
   uint8_t whoAmI[1];
   readMPU(0x75, 1, whoAmI);
@@ -369,7 +418,10 @@ void loop() {
     String s = Serial.readStringUntil('\n');
     s.trim();
     if (s.length() > 0) {
-      if (s.charAt(0) == '@') {
+      if (s.equalsIgnoreCase("@zero")) {           // manual re-zero (checked BEFORE
+        Serial.println("# manual re-zero -- hold still...");  // the @subject branch,
+        delay(200); calibrateGyroBias(200);        // which would otherwise eat it)
+      } else if (s.charAt(0) == '@') {
         currentSubject = s.substring(1);
         Serial.print("# subject set: "); Serial.println(currentSubject);
       } else {
@@ -395,6 +447,32 @@ void loop() {
   float gx_dps = (gx - GX0) / GYRO_SCALE;
   float gy_dps = (gy - GY0) / GYRO_SCALE;
   float gz_dps = (gz - GZ0) / GYRO_SCALE;
+
+  // drift correction: snap the zero to the mean of each still window (clamped).
+  // Same tuned constants as the HID/datalog builds -- keeps the STREAMED features
+  // referenced to a fresh bias so calibration math isn't built on drift.
+  if (!capturing) {
+    bool stillAccel = fabs(accelMag - 1.0) < REST_ACCEL_BAND;
+    bool stillGyro  = fabs(gx_dps) < REST_GYRO_BAND &&
+                      fabs(gy_dps) < REST_GYRO_BAND &&
+                      fabs(gz_dps) < REST_GYRO_BAND;
+    if (stillAccel && stillGyro) {
+      restSumX += gx; restSumY += gy; restSumZ += gz; restN++;
+      if (restN >= REST_SAMPLES) {
+        int32_t cx = (int32_t)lround((double)restSumX / restN);
+        int32_t cy = (int32_t)lround((double)restSumY / restN);
+        int32_t cz = (int32_t)lround((double)restSumZ / restN);
+        if (abs(cx - GX0ref) <= DRIFT_CLAMP &&
+            abs(cy - GY0ref) <= DRIFT_CLAMP &&
+            abs(cz - GZ0ref) <= DRIFT_CLAMP) {
+          GX0 = cx; GY0 = cy; GZ0 = cz;
+        }
+        restSumX = restSumY = restSumZ = 0; restN = 0;
+      }
+    } else {
+      restSumX = restSumY = restSumZ = 0; restN = 0;
+    }
+  }
 
   if (!capturing && accelMag > TRIGGER_THRESHOLD) {
     capturing = true;
