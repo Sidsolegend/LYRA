@@ -60,8 +60,16 @@ LIFT_BOTTOM = 0           # rest / sagged-down
 LIFT_TRAVEL = -160        # clearance the lift must reach before the base swings
 
 GRIP_DUTY  = 75           # gripper squeeze torque (%) before "closed" (firmer grip)
-HOME_SPEED = -120         # home() is unused by default; kept for manual HOME
-HOME_TIMEOUT_MS = 4000
+
+# Homing: the touch sensor on S1 IS a wired base home switch. home() searches for
+# it (one way, then the other, both BOUNDED so it can't run into an end-stop) and
+# calls that angle 0 -> absolute, repeatable base positioning (no hand-centering).
+# Kept opt-in because an untested home can over-rotate: run the HOME command first
+# to confirm it finds the switch, flip the sign of HOME_SPEED if it searches the
+# wrong way, then set AUTO_HOME = True to home on every launch.
+AUTO_HOME      = False
+HOME_SPEED     = 80       # deg/s while searching for the switch (gentle)
+HOME_SEARCH_MS = 1500     # bounded search time per direction
 
 
 def clamp(v, lo, hi):
@@ -95,23 +103,30 @@ grip_open = True
 # Actions
 # ----------------------------------------------------------------------------
 def home():
-    """Drive the base into the touch switch, call that angle 0, return to it."""
+    """Find the base home switch (touch on S1) and call it zero -> absolute,
+    repeatable base positioning. Searches one way then the other, each bounded by
+    HOME_SEARCH_MS so it can't drive into an end-stop. Falls back to 'current = 0'
+    if the switch isn't found (flip HOME_SPEED's sign if it never finds it)."""
     global base_target
-    base.reset_angle(0)
-    base_target = 0
     if touch is None:
+        base.reset_angle(0); base_target = 0
         ev3.screen.print("No touch: skip home")
         return
     ev3.screen.print("Homing...")
-    base.run(HOME_SPEED)
-    ms = 0
-    while not touch.pressed() and ms < HOME_TIMEOUT_MS:
-        wait(10)
-        ms += 10
+    if not touch.pressed():
+        base.run(HOME_SPEED)                       # search one way
+        ms = 0
+        while not touch.pressed() and ms < HOME_SEARCH_MS:
+            wait(10); ms += 10
+        if not touch.pressed():
+            base.run(-HOME_SPEED)                  # reverse, search the other way
+            ms = 0
+            while not touch.pressed() and ms < 2 * HOME_SEARCH_MS:
+                wait(10); ms += 10
     base.stop()
     base.reset_angle(0)
     base_target = 0
-    ev3.screen.print("Homed." if touch.pressed() else "Home timed out")
+    ev3.screen.print("Homed." if touch.pressed() else "Home not found")
 
 
 def ensure_lift_clear():
@@ -205,13 +220,15 @@ def dispatch(cmd):
 ev3.screen.clear()
 ev3.screen.print("LYRA arm ready")
 ev3.speaker.beep()
-# NOTE: auto-home + auto-selftest are intentionally OFF. Homing drove the base
-# into its end-stop because the touch sensor isn't set up as a base limit
-# switch, and we don't want the arm lurching on every launch. We just treat the
-# current base position as zero. Re-enable home() once a touch sensor is wired
-# at the base's zero. Run the self-test on demand with the TEST command.
+# NOTE: the S1 touch sensor IS a wired base home switch. Auto-home is opt-in
+# (AUTO_HOME, above): the original home() drove the base the WRONG way into its
+# end-stop, so home() now does a bounded two-way search. Confirm it with the HOME
+# command, then set AUTO_HOME = True. Until then we treat the launch position as
+# zero. Auto-selftest stays off; run it on demand with the TEST command.
 base.reset_angle(0)
 lift.reset_angle(0)     # the lift sags to its bottom when released -> call it 0
+if AUTO_HOME:           # opt-in: home the base off the S1 touch switch on launch
+    home()
 print("READY")          # the controller waits for this line
 
 while True:

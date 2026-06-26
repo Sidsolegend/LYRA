@@ -31,7 +31,14 @@ brick through the Pi.
 | **A** | base rotate | `+` = right (max 270°), `-` = left (max 360°). High-geared. |
 | **B** | lift | `-` = **up**, sags to bottom (0) when released; `-180` top, `-160` travel-clearance. |
 | **C** | gripper | firm grip (duty 75). |
-| **S1** | touch sensor | present but NOT a base limit — auto-home is disabled. |
+| **S1** | touch sensor | **wired base HOME switch.** `home()` opt-in via `AUTO_HOME` (bounded two-way search). |
+| **S3** | color sensor | wired & active; for the future auto-sort mode (unused so far). |
+
+> **Homing:** the original `home()` drove the base the wrong way into its end-stop;
+> it now does a bounded search both directions. Test it with the `HOME` command,
+> flip `HOME_SPEED`'s sign if it searches the wrong way first, then set
+> `AUTO_HOME = True` in `lyra_arm.py` for an absolute base zero on every launch
+> (no more hand-centering).
 
 Brick connects to the **Pi** by a **mini-USB → USB-A** cable: mini-USB into the brick's
 small **"PC" port** (by the SD slot, *not* the rectangular host port), USB-A into the Pi.
