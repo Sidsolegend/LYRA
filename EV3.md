@@ -70,15 +70,27 @@ Each session, from the **Mac**:
 Wired → Connect`. Open that connection's details and **note its IP** (a `169.254.x.x`
 link-local address — it can change between sessions).
 
-**3. Bring up the Pi's USB link** (gives the Pi an address on the brick's subnet).
-Run in your terminal with a leading `!` so it can prompt for the **Pi password**:
+**3. The Pi's USB link comes up automatically.** A NetworkManager profile
+(`ev3-usb`) now owns `usb0` and gives it `169.254.1.1/16` the moment the brick
+connects — no per-session command. Just verify the Pi can reach the brick
+(use the IP from step 2):
 ```bash
-ssh -t sidsolegend@192.168.86.34 'sudo ip addr add 169.254.1.1/16 dev usb0'
+ssh sidsolegend@192.168.86.34 'ping -c2 169.254.10.110'
 ```
-Verify the Pi can reach the brick (use the IP from step 2):
+Because the brick's IP changes each session, the Pi→EV3 SSH may fail with
+**host key verification failed** — clear and re-accept it once:
 ```bash
-ssh sidsolegend@192.168.86.34 'ping -c2 169.254.172.176'
+ssh sidsolegend@192.168.86.34 'ssh-keygen -R <brick-ip>; ssh -o StrictHostKeyChecking=accept-new robot@<brick-ip> true'
 ```
+
+> One-time setup that made the link persistent (already done): the Pi runs
+> **NetworkManager**, which kept wiping any hand-added `ip addr` on `usb0` within a
+> minute (ping worked, then died, `usb0` showed no IP). Fixed for good with:
+> ```bash
+> sudo nmcli connection add type ethernet ifname usb0 con-name ev3-usb \
+>   ipv4.method manual ipv4.addresses 169.254.1.1/16 ipv6.method ignore \
+>   connection.autoconnect yes
+> ```
 
 **4. Plug the wrist (ESP32) into the Mac.** If its screen/serial spews garbage on
 boot, **press the EN button once** (the bridge opens the port without resetting it,
@@ -140,11 +152,31 @@ Edit the `PRESETS` dict at the top of `lyra_routines.py` to hand-write routines.
   (this firmware reads the same NVS).
 
 ## Troubleshooting
+- **Brick boots and dies midway / cuts out mid-demo** → **weak batteries browning out
+  under motor load.** The AA box has no charge port (only the rechargeable pack does),
+  and used AA alkalines sag in voltage the instant motors pull current — they read
+  "fine" at rest and still cut the brick off under load. Holding the lift raised is a
+  *constant* load, so it dies partway through. Fix: **6 fresh AAs** (or charged NiMH).
+- **Pi sees no LEGO USB / `usb0` doesn't exist** → brick is off, asleep, mid-boot, or
+  the mini-USB worked loose from the **"PC" port**. Confirm the green menu, re-seat the
+  cable. (Distinct from "usb0 exists but has no IP", which the NM rule now prevents.)
 - **ESP32 boot loop / garbage on serial** → press **EN** once (the bridge already opens
   the port without holding the reset line; if you hand-roll a reader, set `dtr=rts=False`).
+- **Wrist boots with `WHO_AM_I 0x0` / "sensor not responding"** (and a fallback gyro
+  zero like `GX0=34 GY0=657 GZ0=152`) → the IMU didn't init; **press EN once**. A good
+  boot prints `WHO_AM_I 0x70` and a real `# gyro zero:` line.
+- **`Resource busy` / `could not open port …usbserial…`** → another program holds the
+  serial port — usually the **Arduino IDE Serial Monitor**. Close it; the bridge relays
+  the firmware's `[fw]` serial lines anyway.
+- **`Host key verification failed`** (Pi→EV3) → the brick's IP changed; clear & re-accept
+  the key (see step 3).
 - **`ping <brick-ip>` fails from the Pi** → the brick fell back to a *different*
-  `169.254.x.x` (re-read it in step 2) or the Pi's `usb0` lost its IP (redo step 3).
+  `169.254.x.x` (re-read it in step 2). The Pi's `usb0` IP is persistent now (NM rule).
+- **Watch the live feed yourself** → the bridge logs every event; `tail -f` its output
+  to see `[fw] gesture:` detections, `ARMED`/`DISARMED`, and `-> EV3: <cmd>` lines.
 - **Single flicks not firing / it keeps disarming** → space flicks ~2s apart.
+- **Stopping the bridge** → use **Ctrl-C** so the arm parks back to start; a hard
+  `kill` skips the park (the lift then sags).
 - **Arm lurches into its base end-stop** → don't re-enable `home()` until a touch sensor
   is positioned as a real base limit.
 - **`brickrun: not found`** → wrong SD image; needs the EV3 MicroPython (Pybricks) card.
