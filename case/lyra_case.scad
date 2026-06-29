@@ -17,8 +17,10 @@ part = "all";          // render selector
 esp_L      = 22.5;     // board length (long axis)
 esp_W      = 18.0;     // board width
 esp_H      = 1.4;      // PCB thickness
-usb_w      = 12.0;     // USB-C cable notch width
-usb_drop   = 0.4;      // notch starts this far above the PCB top
+usb_w      = 12.0;     // (legacy) lid USB opening width
+usb_pw     = 9.2;      // USB-C port pill width
+usb_ph     = 3.4;      // USB-C port pill height
+usb_cz     = 1.7;      // port centre above the PCB top
 
 /* [MPU-6050 / GY-521 module] */
 mpu_L      = 19.0;     // module length  (your 19 x 15 compartment)
@@ -99,6 +101,12 @@ module wirerow(z0,h){
         translate([-(esp_L-7)/2 + i*sp, sy*wy, z0]) cylinder(h=h, d=wire_d);
 }
 
+// rounded (pill) USB-C cutout in the -X short wall
+module usb_port(){
+    translate([-out_L/2, 0, z_espTop+usb_cz])
+        hull() for(s=[-1,1]) translate([0,s*(usb_pw/2-usb_ph/2),0]) rotate([0,90,0]) cylinder(h=wall*4,d=usb_ph,center=true);
+}
+
 // ---------------------------------------------------------------------
 module base(){
     difference(){
@@ -153,9 +161,8 @@ module top(){
         translate([0,0,z_divTop]) box(esp_L+2*fit, esp_W+2*fit, (z_topWall-z_divTop)+eps, r=1.0);
         // wire pass-throughs through the divider
         wirerow(z_baseTop-lap-eps, divider_t+lap+2*eps);
-        // USB-C notch in the -X short wall (open to the top)
-        translate([-out_L/2, 0, z_espTop+usb_drop])
-            cube([wall*4, usb_w, (z_topWall-(z_espTop+usb_drop))+2*eps], center=true);
+        // rounded USB-C port in the -X short wall
+        usb_port();
         // pry notch at the +X short end (over the snap) — gap at the seam
         if(pry) translate([out_L/2, 0, z_baseTop]) cube([wall*3, pry_w, 2.0], center=true);
     }
