@@ -13,14 +13,14 @@ mono = false;     // true = preview in one colour (how it really prints)
 
 /* [ESP32-C3 SuperMini] */
 esp_L = 22.5;  esp_W = 18.0;  esp_H = 1.4;
-esp_clear = 3.7;          // headroom above PCB for USB-C body / antenna
+esp_clear = 3.4;          // headroom above PCB for USB-C body / antenna (tallest part)
 
 /* [MPU-6050 / GY-521] */
 mpu_L = 19.0;  mpu_W = 15.0;  mpu_H = 3.0;  mpu_recess = 0.8;
 
 /* [Shell] */
-wall = 1.4;  floor_t = 1.6;  divider_t = 1.2;  top_face_t = 1.4;
-fit = 0.4;   mpu_squeeze = 0.3;
+wall = 1.4;  floor_t = 1.4;  divider_t = 1.0;  top_face_t = 1.0;
+fit = 0.4;   mpu_squeeze = 0.2;
 
 /* [Product styling] */
 Rc      = 3.2;   // vertical corner radius (the soft corners)

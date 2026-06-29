@@ -28,11 +28,11 @@ mpu_recess = 0.8;      // how deep the module sinks into the floor
 
 /* [Enclosure shell] */
 wall       = 1.2;      // side walls (3 perimeters @ 0.4 nozzle)
-floor_t    = 1.6;      // bottom floor
-divider_t  = 1.2;      // inter-floor divider
+floor_t    = 1.4;      // bottom floor
+divider_t  = 1.0;      // inter-floor divider
 fit        = 0.4;      // clearance around each board (per side)
-esp_lip    = 2.6;      // wall height above the ESP32 PCB
-mpu_squeeze= 0.3;      // gap above the MPU (divider lightly captures it)
+esp_lip    = 2.0;      // wall height above the ESP32 PCB
+mpu_squeeze= 0.2;      // gap above the MPU (divider lightly captures it)
 
 /* [Inter-floor wiring] */
 // Holes sit in a cluster along EACH long edge of the divider so the 4 nets

@@ -43,9 +43,12 @@ Note: a sealed LiPo with no charge IC means charge **only** via USB-C while plug
 or add a TP4056 — don't charge an unmanaged cell.
 
 ## Current dimensions (defaults)
-- **Outer:** 25.7 × 21.2 × 9.3 mm
-- Walls 1.2 mm · floor 1.6 mm · divider 1.2 mm · board clearance 0.4 mm/side
-- 2 × 3 Ø2.4 mm wire pass-throughs (one cluster per long edge) · USB-C notch 12 mm
+- **Functional:** 25.7 × 21.2 × **8.2 mm**
+- **Pro:** 26.1 × 21.6 × **10.6 mm** (taller because it's fully sealed w/ USB-C headroom)
+- Board clearance 0.4 mm/side · 2 × 3 Ø2.4 mm wire pass-throughs
+- Height floor: the parts stack (MPU ~3 + divider + ESP ~1.4 + USB-C headroom ~3.4)
+  is ~8 mm and unavoidable; thinner means trimming shell/clearances or a thinner
+  (direct-soldered, header-removed) MPU — set `mpu_H` to your measured value.
 
 > ⚠️ You asked for 24 × 19 mm. An ESP32-C3 SuperMini is ~18 mm wide on its own,
 > so 19 mm outer can't hold it once real (printable) walls are added — the case
