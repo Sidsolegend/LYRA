@@ -212,7 +212,7 @@ void setup() {
 
   // change #4: shared cold-boot bus recovery + retry (was the fragile build).
   // Original used pins 21/22; kept here for the big-ESP32 the app was onboarded on.
-  mpuBringUp(PIN_SDA_32, PIN_SCL_32);
+  mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
 
   Serial.println("# Calibrating gyro zero -- hold the device STILL...");
   delay(300);

@@ -154,3 +154,38 @@ would wire the wrong pins.
 **Better.** The pin table + the "C3 has no EN button → software reset" rationale are now
 explicit, and pins are parameters (`mpuBringUp(sda, scl)` / `lyra::PIN_*`) instead of four
 independently-hardcoded `Wire.begin` calls.
+
+---
+
+## Post-review fixes
+
+These are correctness fixes found in a later review pass. Research scripts under
+`research/` were **not** duplicated into `optimized/`, so the exact one-line patch is
+documented here instead of edited into the original (the original stays the shipped record).
+
+### P1. `research/pinch_separation.py:128` — ZeroDivisionError on an empty log
+
+**What.** Line 128 computes a majority-class baseline:
+
+```python
+print(f"(majority-class baseline accuracy: {max(n_p, n_g)/(n_p+n_g)*100:.1f}%)\n")
+```
+
+When a log contains **no `PINCH` and no `GARBAGE` rows**, `n_p == n_g == 0`, so
+`(n_p+n_g)` is `0` and the script crashes with `ZeroDivisionError` before printing
+anything useful.
+
+**Fix (one line).** Guard the denominator — skip the baseline line when there is no
+data for it:
+
+```python
+# was:
+print(f"(majority-class baseline accuracy: {max(n_p, n_g)/(n_p+n_g)*100:.1f}%)\n")
+# fixed:
+print(f"(majority-class baseline accuracy: {max(n_p, n_g)/(n_p+n_g)*100:.1f}%)\n"
+      if (n_p + n_g) else "(no PINCH/GARBAGE rows — baseline n/a)\n")
+```
+
+**Why.** A `pinch_separation.py` run on a log that happens to hold only TWIST/FLICK/NONE
+windows should report "n/a", not abort. The guard changes nothing for any log that
+actually has PINCH or GARBAGE rows.

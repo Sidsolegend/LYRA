@@ -36,6 +36,19 @@ static constexpr int PIN_SCL_C3 = 7;
 static constexpr int PIN_SDA_32 = 21;
 static constexpr int PIN_SCL_32 = 22;
 
+// [FIX #2 — single-board target] SINGLE SOURCE OF TRUTH for the board's I2C pins.
+// ALL optimized sketches run on the SAME physical ESP32-C3 SuperMini and share one
+// NVS blob, so they must all use the C3 pins. GPIO21/22 DO NOT EXIST on the C3 —
+// the old ev3/collect/calibration builds passing PIN_SDA_32/PIN_SCL_32 (21/22)
+// would hang the bus on the real hardware. Every optimized sketch now passes
+// LYRA_PIN_SDA / LYRA_PIN_SCL to mpuBringUp(); change these two lines to retarget.
+#ifndef LYRA_PIN_SDA
+#define LYRA_PIN_SDA (lyra::PIN_SDA_C3)   // ESP32-C3 SuperMini SDA = GPIO6
+#endif
+#ifndef LYRA_PIN_SCL
+#define LYRA_PIN_SCL (lyra::PIN_SCL_C3)   // ESP32-C3 SuperMini SCL = GPIO7
+#endif
+
 // ---- register access --------------------------------------------------------
 inline void writeMPU(byte reg, byte data) {
   Wire.beginTransmission(MPU_ADDR);

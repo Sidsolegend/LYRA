@@ -27,19 +27,31 @@ Each sketch now differs **only in its output stage**; all sensing/DSP/classifica
 is `#include`d from `lib/`. Add a new output mode by writing one `analyze*()` + `loop()`
 against the shared headers.
 
-## Hardware (corrected — change #7)
+## Hardware — single-board target (corrected — changes #7 + #2)
+
+**All four optimized builds run on the SAME physical board: an ESP32-C3 SuperMini,
+using `SDA = GPIO6, SCL = GPIO7`.**
 
 | Build | Board | I2C pins |
 |---|---|---|
 | `lyra_daily_hid` (daily) | **ESP32-C3 SuperMini** | **SDA = GPIO6, SCL = GPIO7** |
-| `lyra_calibration_stream`, `lyra_ev3_bridge`, `lyra_collect_serial` | ESP32 (dev board) | SDA = GPIO21, SCL = GPIO22 |
+| `lyra_calibration_stream` | **ESP32-C3 SuperMini** | **SDA = GPIO6, SCL = GPIO7** |
+| `lyra_ev3_bridge` | **ESP32-C3 SuperMini** | **SDA = GPIO6, SCL = GPIO7** |
+| `lyra_collect_serial` | **ESP32-C3 SuperMini** | **SDA = GPIO6, SCL = GPIO7** |
 
-> The root `README.md` lists only "SDA→GPIO21, SCL→GPIO22". That is correct for the
-> big-ESP32 builds, but the **daily-use ESP32-C3 SuperMini build uses GPIO6 / GPIO7**
-> (as `newlyra_final.ino:406` actually does). The C3 SuperMini also has **no EN
-> button**, which is why the shared `mpuBringUp()` reproduces a hardware reset in
-> software (settle → bus-recover → DEVICE_RESET → retry). Pins are passed per-sketch
-> via `mpuBringUp(sda, scl)` / the `lyra::PIN_*` constants in `lib/lyra_imu.h`.
+> **Why all four use GPIO6/7 (fix #2).** These builds all flash to the *same* wearable
+> C3 and share one NVS blob (namespace `lyracfg`), so they must agree on the board.
+> **GPIO21/GPIO22 do not exist on the ESP32-C3** — the earlier ev3/collect/calibration
+> copies passed `PIN_SDA_32`/`PIN_SCL_32` (21/22), which would hang the I2C bus on the
+> real device. The correct daily build already used `Wire.begin(6, 7)`
+> (`newlyra_final.ino:406`). The pins now live in ONE place — `LYRA_PIN_SDA` /
+> `LYRA_PIN_SCL` in `lib/lyra_imu.h`, defaulting to the C3 SuperMini (6/7) — and every
+> sketch calls `mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL)`. To retarget to a classic
+> ESP32 dev board, change those two `#define`s (or `-DLYRA_PIN_SDA=21 -DLYRA_PIN_SCL=22`)
+> in one spot.
+>
+> The C3 SuperMini also has **no EN button**, which is why the shared `mpuBringUp()`
+> reproduces a hardware reset in software (settle → bus-recover → DEVICE_RESET → retry).
 
 ## NVS keys (namespace `lyracfg`, shared by all device builds)
 

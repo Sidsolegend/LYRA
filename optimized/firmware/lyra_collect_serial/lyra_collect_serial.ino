@@ -65,7 +65,7 @@ void setup() {
   Serial.setTimeout(50);
 
   // change #4: shared cold-boot bus recovery + retry (original had none).
-  mpuBringUp(PIN_SDA_32, PIN_SCL_32);
+  mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
 
   Serial.println("# Calibrating gyro zero -- hold the device STILL...");
   delay(300);
