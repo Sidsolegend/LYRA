@@ -62,6 +62,41 @@ struct SampleClock {
   }
 };
 
+// ---- pre-trigger ring buffer (ROADMAP #8 / F7) ------------------------------
+// Capture ~PRETRIGGER samples BEFORE the 1.35 g trigger crossing, so the window
+// includes the gesture's onset instead of starting mid-motion. This is CODE ONLY
+// and OFF by default: it CHANGES the captured window (and therefore every count/
+// stat feature), so it must ship only alongside a fresh data collection whose
+// training corpus is captured the same way. A build opts in by #defining
+// LYRA_OPT_PRETRIGGER before including this header, feeding every non-capturing
+// sample to PreTrigRing::push(), and seeding the capture buffers from
+// drainInto() at the trigger instant (captureIndex starts at the returned count).
+static constexpr int PRETRIGGER = 10;   // samples retained ahead of the trigger
+
+struct PreTrigRing {
+  float accel[PRETRIGGER], gx[PRETRIGGER], gy[PRETRIGGER], gz[PRETRIGGER];
+  int head = 0;     // next write slot
+  int count = 0;    // valid samples held (saturates at PRETRIGGER)
+
+  void push(float a, float x, float y, float z) {
+    accel[head] = a; gx[head] = x; gy[head] = y; gz[head] = z;
+    head = (head + 1) % PRETRIGGER;
+    if (count < PRETRIGGER) count++;
+  }
+
+  void reset() { head = 0; count = 0; }
+
+  // Copy the buffered samples OLDEST-first into the destination arrays (which
+  // must hold >= PRETRIGGER). Returns how many were copied (<= PRETRIGGER).
+  int drainInto(float* da, float* dx, float* dy, float* dz) const {
+    for (int i = 0; i < count; i++) {
+      int idx = (head - count + i + PRETRIGGER) % PRETRIGGER;   // oldest -> newest
+      da[i] = accel[idx]; dx[i] = gx[idx]; dy[i] = gy[idx]; dz[i] = gz[idx];
+    }
+    return count;
+  }
+};
+
 // ---- gyro zero-rate bias state (was ~8 duplicated globals per sketch) --------
 struct GyroBias {
   int32_t GX0 = 34, GY0 = 657, GZ0 = 152;            // live zero (seeded, overwritten at boot)
@@ -99,6 +134,78 @@ inline void calibrateGyroBias(GyroBias& b, int samples) {
   Serial.print(" GZ0="); Serial.println(b.GZ0);
   int spread = max((int)(mxx - mnx), max((int)(mxy - mny), (int)(mxz - mnz)));
   if (spread > 400) Serial.println("# WARNING: motion during cal -- hold still & redo");
+}
+
+// ---- boot gyro cal with motion-reject + retry (fixes C4 / T19) ---------------
+// C4/T19: calibrateGyroBias() above only WARNS when the wrist moved during the
+// sample (peak-to-peak spread > 400 raw counts) yet still ADOPTS that noisy zero,
+// and because the corrupted value also becomes the trusted reference (GX0ref...),
+// a bad boot zero can persist inside the +/-DRIFT_CLAMP band of itself - the ZUPT
+// re-zero can't repair it. This boot variant instead RE-SAMPLES: it takes up to
+// `maxAttempts` windows, keeps the calmest (lowest-spread) one, and accepts as
+// soon as a window is still enough (spread <= motionSpread). If every attempt
+// still shows motion it adopts the BEST (lowest-spread) attempt as a best-effort
+// zero rather than hang - bounded work (maxAttempts windows), never blocks
+// forever. Use this at BOOT in place of calibrateGyroBias(); the runtime "@zero"
+// command keeps calling the plain calibrateGyroBias (there the wearer is actively
+// asked to hold still, and it must stay quick + single-shot).
+static constexpr int   GYRO_CAL_MAX_ATTEMPTS   = 5;
+static constexpr int   GYRO_CAL_MOTION_SPREAD  = 400;  // peak-to-peak counts == "moved" (matches the warn above)
+static constexpr int   GYRO_CAL_RETRY_DELAY_MS = 80;   // brief settle between windows
+inline void calibrateGyroBiasStable(GyroBias& b, int samples,
+                                    int maxAttempts  = GYRO_CAL_MAX_ATTEMPTS,
+                                    int motionSpread = GYRO_CAL_MOTION_SPREAD) {
+  int32_t bestGX0 = b.GX0, bestGY0 = b.GY0, bestGZ0 = b.GZ0;
+  int     bestSpread = INT32_MAX;
+  bool    settled = false;
+  for (int attempt = 1; attempt <= maxAttempts && !settled; attempt++) {
+    int64_t sx = 0, sy = 0, sz = 0;
+    int16_t mnx = 32767, mny = 32767, mnz = 32767;
+    int16_t mxx = -32768, mxy = -32768, mxz = -32768;
+    int got = 0;
+    for (int i = 0; i < samples; i++) {
+      uint8_t d[14];
+      if (readMPU(0x3B, 14, d)) {
+        int16_t rx = (d[8] << 8) | d[9];
+        int16_t ry = (d[10] << 8) | d[11];
+        int16_t rz = (d[12] << 8) | d[13];
+        sx += rx; sy += ry; sz += rz;
+        mnx = min(mnx, rx); mxx = max(mxx, rx);
+        mny = min(mny, ry); mxy = max(mxy, ry);
+        mnz = min(mnz, rz); mxz = max(mxz, rz);
+        got++;
+      }
+      delay(3);
+    }
+    if (got == 0) {                 // sensor silent this window: skip, don't div0
+      Serial.print("# boot gyro cal attempt "); Serial.print(attempt);
+      Serial.println(": no samples (I2C?) -- retrying");
+      delay(GYRO_CAL_RETRY_DELAY_MS);
+      continue;
+    }
+    int spread = max((int)(mxx - mnx), max((int)(mxy - mny), (int)(mxz - mnz)));
+    if (spread < bestSpread) {      // remember the calmest window seen so far
+      bestSpread = spread;
+      bestGX0 = sx / got; bestGY0 = sy / got; bestGZ0 = sz / got;
+    }
+    if (spread <= motionSpread) {
+      settled = true;               // still enough: accept immediately
+    } else {
+      Serial.print("# boot gyro cal attempt "); Serial.print(attempt);
+      Serial.print(": motion (spread "); Serial.print(spread);
+      Serial.print(" > "); Serial.print(motionSpread);
+      Serial.println(") -- hold still, retrying");
+      delay(GYRO_CAL_RETRY_DELAY_MS);
+    }
+  }
+  b.GX0 = bestGX0; b.GY0 = bestGY0; b.GZ0 = bestGZ0;   // adopt best (or settled) zero
+  b.GX0ref = b.GX0; b.GY0ref = b.GY0; b.GZ0ref = b.GZ0;
+  b.restSumX = b.restSumY = b.restSumZ = 0; b.restN = 0;
+  Serial.print("# gyro zero: GX0="); Serial.print(b.GX0);
+  Serial.print(" GY0="); Serial.print(b.GY0);
+  Serial.print(" GZ0="); Serial.print(b.GZ0);
+  Serial.print("  (spread "); Serial.print(bestSpread);
+  Serial.println(settled ? ", still)" : ", MOTION persisted -- best-effort zero)");
 }
 
 // ZUPT drift correction: when the wrist is held still, snap the zero to the mean

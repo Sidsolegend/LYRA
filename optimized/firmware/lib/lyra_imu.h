@@ -137,13 +137,64 @@ inline bool mpuBringUp(int sda, int scl, int attempts = 10) {
   }
   Serial.print("# WHO_AM_I 0x"); Serial.println(whoAmIRaw(), HEX);
   if (!ok) {
-    Serial.print("# ERROR: sensor not responding -- check SDA="); Serial.print(sda);
-    Serial.print(" SCL="); Serial.print(scl);
-    Serial.println(", 3V3, GND (AD0->GND for 0x68)");
+    // Two distinct failure modes, one diagnostic each -- so a builder debugging
+    // a fresh assembly knows whether to check wiring or check the sensor/bus.
+    uint8_t w[1] = {0};
+    bool acked = readMPU(0x75, 1, w);
+    if (!acked) {
+      Serial.print("# ERROR: no I2C ack -- MPU never responded. Check SDA=");
+      Serial.print(sda); Serial.print(" SCL="); Serial.print(scl);
+      Serial.println(", 3V3, GND, AD0->GND (addr 0x68)");
+    } else {
+      Serial.print("# ERROR: WHO_AM_I garbage 0x"); Serial.print(w[0], HEX);
+      Serial.println(" -- chip answered but ID is 0x00/0xFF (bad clone or bus"
+                      " noise); check solder joints + pull-ups");
+    }
   } else {
     Serial.println("# MPU online.");
   }
   return ok;
+}
+
+// ---- motion-interrupt configuration (ROADMAP #9 / P section) -----------------
+// Configure the MPU-6050's hardware motion detector so its INT pin can WAKE the
+// C3 from light sleep, instead of the CPU busy-polling accelMag > 1.35 g every
+// 10 ms. This is the enabler for the ~1-2 mA idle power mode. It is CODE ONLY and
+// OFF unless a build opts in (see LYRA_OPT_MOTION_WAKE in lyra_system.h): enabling
+// the interrupt-driven trigger path CHANGES how a gesture window starts (edge
+// wake vs polled threshold) and MUST be re-validated against the dataset first.
+//
+// Register sequence is the classic MPU-6050 motion-detect recipe (datasheet +
+// InvenSense app-note AN-MPU-6000A): high-pass the accel path, set a threshold
+// (0x1F, 1 LSB ~= 32 mg) and duration (0x20, 1 LSB = 1 ms), then enable MOT_EN
+// (INT_ENABLE bit6). INT_PIN_CFG (0x37) is left active-high, push-pull, latched
+// until the INT_STATUS (0x3A) read that clears it.
+inline void configureMotionInterrupt(uint8_t motThr = 20, uint8_t motDur = 1) {
+  writeMPU(0x6B, 0x01);              // ensure awake, PLL clock
+  writeMPU(0x1C, 0x01);             // accel +/-2g range w/ DHPF reset path
+  writeMPU(0x1F, motThr);           // MOT_THR (motion threshold)
+  writeMPU(0x20, motDur);           // MOT_DUR (ms the threshold must be exceeded)
+  writeMPU(0x69, 0x15);             // MOT_DETECT_CTRL: accel power-on delay (settle)
+  writeMPU(0x1C, 0x08 | 0x07);      // restore +/-4g (0x08) + DHPF = HOLD (0x07)
+  writeMPU(0x37, 0x20);             // INT_PIN_CFG: latch INT until status read
+  writeMPU(0x38, 0x40);             // INT_ENABLE: MOT_EN
+}
+
+// Clear a latched motion interrupt by reading INT_STATUS (0x3A). Call after a
+// wake so the next motion re-triggers the pin.
+inline uint8_t clearMotionInterrupt() {
+  uint8_t st[1] = {0};
+  readMPU(0x3A, 1, st);
+  return st[0];
+}
+
+// Restore the normal continuous-sampling config used by the polled trigger path
+// (undo configureMotionInterrupt): re-enable the full-rate gyro/accel ranges and
+// disable the motion interrupt. Call when leaving the power-saving mode.
+inline void restoreContinuousMode() {
+  writeMPU(0x38, 0x00);             // INT_ENABLE: off
+  writeMPU(0x1B, 0x18);             // gyro +/-2000 dps
+  writeMPU(0x1C, 0x08);             // accel +/-4g (no DHPF hold)
 }
 
 }  // namespace lyra

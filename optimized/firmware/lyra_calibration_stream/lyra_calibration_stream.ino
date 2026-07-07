@@ -32,6 +32,7 @@
 #include "../lib/lyra_imu.h"
 #include "../lib/lyra_features.h"
 #include "../lib/lyra_classifier.h"
+#include "../lib/lyra_system.h"     // change #8: wdt + reset forensics + I2C recovery
 
 using namespace lyra;
 
@@ -48,6 +49,7 @@ Preferences prefs;
 // ---- runtime state -----------------------------------------------------------
 GyroBias    bias;
 SampleClock clock_;
+I2cHealth   i2cHealth;              // change #8
 GTemplate   customGestures[MAX_CUSTOM];
 int         customCount = 0;
 
@@ -61,6 +63,16 @@ float gyroFloor = 220.0f;
 float ratioCut  = 1.2f;
 float pinchGate = 0.40f;
 const float PINCH_TWIST_BOUNDARY = 700.0f;  // FIXED (project decision)
+
+// T15/R5: the streamed CSV is TRAINING data, and durationCount = "samples above
+// the gyro floor" is only comparable across the corpus if counted above the SAME
+// floor every row was collected at. The whole committed dataset used the fixed
+// 220 dps floor, so the streamed durationCount is always counted at this fixed
+// value -- NOT at the app-tuned `gyroFloor` (which the classifier still uses for
+// its NONE gate). Without this, a wearer who tunes gyroFloor would log rows whose
+// durationCount is feature-incompatible with everything already in the corpus.
+const float TRAIN_GYRO_FLOOR = 220.0f;
+bool durFloorWarned = false;
 
 String currentLabel = "unlabeled";
 String currentSubject = "me";
@@ -97,12 +109,13 @@ void saveTreeNVS(const TreeParams& tp) {
 }
 
 void saveTemplatesNVS() {
+  // T9/N1: write VERSIONED records via the shared helper so save and load agree.
+  // (This build used to putBytes() the bare 96-byte struct while loadConfigNVS()
+  // reads with the versioned loadCustomNVS() -- so a saved template would fail
+  // the version check and be discarded on the next boot. saveCustomNVS() stamps
+  // each record [GTEMPLATE_SCHEMA_VERSION][GTemplate] and writes the count.)
   prefs.begin(LYRA_NVS_NS, false);
-  prefs.putInt("gn", customCount);
-  for (int i = 0; i < customCount; i++) {
-    char key[4]; snprintf(key, sizeof(key), "g%d", i);
-    prefs.putBytes(key, &customGestures[i], sizeof(GTemplate));
-  }
+  saveCustomNVS(prefs, customGestures, customCount);
   prefs.end();
 }
 
@@ -135,6 +148,7 @@ void handleConfigLine(String line) {
 
   if (cmd == 'P' && n >= 4) {
     gyroFloor = tok[1].toFloat(); ratioCut = tok[2].toFloat(); pinchGate = tok[3].toFloat();
+    durFloorWarned = false;              // T15: re-arm the fixed-floor note for the new profile
     saveProfileNVS();
     Serial.print("# got profile: gyroFloor="); Serial.print(gyroFloor);
     Serial.print(" ratioCut="); Serial.print(ratioCut);
@@ -188,7 +202,17 @@ void streamRow(const char* row) {
 
 // =============================================================================
 void analyzeAndStream() {
-  Features f = extractFeatures(accelBuf, gxBuf, gyBuf, gzBuf, gyroFloor, lastDt);
+  // T15/R5: count durationCount at the FIXED training floor so streamed rows stay
+  // corpus-compatible even after the app tunes gyroFloor. peakGyro/ratio/accel*
+  // don't depend on the floor arg, so the fast cascade below (which gates on the
+  // active gyroFloor, not durationCount) is unaffected.
+  Features f = extractFeatures(accelBuf, gxBuf, gyBuf, gzBuf, TRAIN_GYRO_FLOOR, lastDt);
+  if (gyroFloor != TRAIN_GYRO_FLOOR && !durFloorWarned) {
+    Serial.print("# NOTE: durationCount is logged at the FIXED training floor ");
+    Serial.print(TRAIN_GYRO_FLOOR); Serial.print(" dps (active gyroFloor=");
+    Serial.print(gyroFloor); Serial.println(") so rows stay comparable to the corpus.");
+    durFloorWarned = true;
+  }
   Gesture g = classifyFast(f, gyroFloor, ratioCut, pinchGate, PINCH_TWIST_BOUNDARY);
 
   // change #3: fixed-buffer CSV, same 12 columns + precisions as the original.
@@ -210,13 +234,15 @@ void setup() {
   Serial.begin(115200);
   Serial.setTimeout(50);
 
+  systemBoot();                       // change #8: reset forensics + power opts
+
   // change #4: shared cold-boot bus recovery + retry (was the fragile build).
   // Original used pins 21/22; kept here for the big-ESP32 the app was onboarded on.
   mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
 
   Serial.println("# Calibrating gyro zero -- hold the device STILL...");
   delay(300);
-  calibrateGyroBias(bias, 200);
+  calibrateGyroBiasStable(bias, 200);   // T19/C4: reject-and-retry if the wrist moved
 
   loadConfigNVS();
 
@@ -234,6 +260,8 @@ void setup() {
   adv->enableScanResponse(true);
   NimBLEDevice::startAdvertising();
 
+  wdtInit();                          // change #8: armed AFTER blocking bring-up
+
   Serial.println("subject,label,peakGyro,ratio,durationCount,gySigned,gzSigned,peakAccel,accelMean,accelStd,spikeCount,classified");
   Serial.println("# CALIBRATION-STREAM READY. Advertising as LYRA-CAL. Connect from the app.");
   Serial.print("# active profile: gyroFloor="); Serial.print(gyroFloor);
@@ -244,6 +272,8 @@ void setup() {
 
 // =============================================================================
 void loop() {
+  wdtFeed();                          // change #8
+
   while (Serial.available()) {
     String s = Serial.readStringUntil('\n'); s.trim();   // cold-path label/subject control
     if (s.length() > 0) {
@@ -265,7 +295,10 @@ void loop() {
   if (!clock_.due(&dt)) return;
 
   uint8_t data[14];
-  if (!readMPU(0x3B, 14, data)) return;
+  if (!i2cGuardedRead(i2cHealth, 0x3B, 14, data, LYRA_PIN_SDA, LYRA_PIN_SCL)) {
+    capturing = false;                // change #8: never stream a torn window
+    return;
+  }
 
   int16_t ax = (data[0] << 8) | data[1];
   int16_t ay = (data[2] << 8) | data[3];

@@ -13,9 +13,15 @@
 //      Wire.begin(21,22) + single 0x6B wake, no recovery - lines 327-331)
 //   #5 stage-2 tree splits loaded from NVS so app calibration reaches the arm too
 //
-// BLE (Nordic-UART-style):  Service 6E400001..., TX 6E400003 (notify) as "LYRA-ARM"
-// EVENTS (newline-terminated, only when ARMED): FLICK,R / FLICK,L / TWIST,CW /
-//   TWIST,CCW / PINCH / CUSTOM,<name> ; plus ARMED / DISARMED status toggles.
+// BLE (Nordic-UART-style):  DEDICATED LYRA-ARM service 6E400101..., TX 6E400103
+//   (notify) as "LYRA-ARM". T14: this base (6E4001xx) is DISTINCT from the
+//   calibration build's LYRA-CAL (6E400001.../...0003) so a host can't
+//   cross-connect the two once both exist.
+// EVENTS: over BLE, the bare event string (newline-terminated). Over SERIAL, the
+//   same event on a STRUCTURED line prefixed "EVT " (E7/T13) so the bridge no
+//   longer parses the human "->" debug cosmetic. Event vocabulary (only when
+//   ARMED): FLICK,R / FLICK,L / TWIST,CW / TWIST,CCW / PINCH / CUSTOM,<name> ;
+//   plus ARMED / DISARMED status toggles.
 // =============================================================================
 #include <Wire.h>
 #include <NimBLEDevice.h>
@@ -23,11 +29,13 @@
 #include "../lib/lyra_imu.h"
 #include "../lib/lyra_features.h"
 #include "../lib/lyra_classifier.h"
+#include "../lib/lyra_system.h"     // change #8: wdt + reset forensics + I2C recovery
 
 using namespace lyra;
 
-#define SVC_UUID "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
-#define TX_UUID  "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
+// T14: dedicated LYRA-ARM UUIDs (6E4001xx), distinct from LYRA-CAL's 6E400001.
+#define SVC_UUID "6E400101-B5A3-F393-E0A9-E50E24DCCA9E"
+#define TX_UUID  "6E400103-B5A3-F393-E0A9-E50E24DCCA9E"
 
 NimBLECharacteristic* txChar = nullptr;
 bool clientConnected = false;
@@ -37,6 +45,7 @@ Preferences prefs;
 // ---- runtime state -----------------------------------------------------------
 GyroBias     bias;
 SampleClock  clock_;
+I2cHealth    i2cHealth;             // change #8
 Stage1Params s1;
 TreeParams   tree;
 GTemplate    customGestures[MAX_CUSTOM];
@@ -63,8 +72,13 @@ class ServerCB : public NimBLEServerCallbacks {
 };
 
 // change #3: emit with snprintf into a fixed buffer, no String.
+// E7/T13: the SERIAL line is now the structured, machine-facing "EVT <event>"
+// (the bridge parses this prefix instead of the old "->" debug cosmetic). Over
+// BLE the bare event string is sent, unchanged. A given firmware emits exactly
+// ONE serial form, so the bridge never double-fires (it accepts "EVT " first,
+// "->" only as a legacy fallback for old firmware).
 void notifyLine(const char* s) {
-  Serial.print("  -> "); Serial.println(s);
+  Serial.print("EVT "); Serial.println(s);             // E7: structured serial event
   if (txChar != nullptr) {
     char out[48];
     int len = snprintf(out, sizeof(out), "%s\n", s);   // newline-delimited, matches the bridge
@@ -142,12 +156,14 @@ void setup() {
   Serial.begin(115200);
   Serial.setTimeout(50);
 
+  systemBoot();                       // change #8: reset forensics + power opts
+
   // change #4: shared cold-boot bus recovery + retry (original had none).
   mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
 
   Serial.println("# Calibrating gyro zero -- hold the device STILL...");
   delay(300);
-  calibrateGyroBias(bias, 200);
+  calibrateGyroBiasStable(bias, 200);   // T19/C4: reject-and-retry if the wrist moved
 
   loadConfigNVS();
   Serial.print("# active profile: MIN_GYRO_FLOOR="); Serial.print(s1.minGyroFloor);
@@ -166,12 +182,15 @@ void setup() {
   adv->enableScanResponse(true);
   NimBLEDevice::startAdvertising();
 
+  wdtInit();                          // change #8: armed AFTER blocking bring-up
   Serial.println("# LYRA-ARM ready. Advertising as LYRA-ARM. Run bridge/lyra_to_ev3.py.");
   Serial.println("# Double-flick to ARM, then flick/twist/pinch to drive the arm.");
 }
 
 // =============================================================================
 void loop() {
+  wdtFeed();                          // change #8
+
   while (Serial.available()) {
     String s = Serial.readStringUntil('\n'); s.trim();   // cold-path config only
     if (s.equalsIgnoreCase("@zero")) {
@@ -187,7 +206,10 @@ void loop() {
   if (!clock_.due(&dt)) return;
 
   uint8_t data[14];
-  if (!readMPU(0x3B, 14, data)) return;
+  if (!i2cGuardedRead(i2cHealth, 0x3B, 14, data, LYRA_PIN_SDA, LYRA_PIN_SCL)) {
+    capturing = false;                // change #8: never emit from a torn window
+    return;
+  }
 
   int16_t ax = (data[0] << 8) | data[1];
   int16_t ay = (data[2] << 8) | data[3];

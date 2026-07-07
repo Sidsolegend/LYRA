@@ -1,9 +1,10 @@
 # LYRA — optimized/
 
-Optimized, review-cleaned **duplicates** of the LYRA firmware + one app file. Nothing
-in the parent tree is modified: everything here is new, so the originals remain the
-record of what was actually flashed and shipped. See **[`OPTIMIZATIONS.md`](OPTIMIZATIONS.md)**
-for the per-change rationale (what/why/better, with `file:line` citations).
+Hardened, review-cleaned **duplicates** of the LYRA firmware/app/bridge, plus the
+audit, docs, extended research pipeline and test suite. Nothing in the parent tree
+is modified: everything here is new, so the originals remain the record of what was
+actually flashed and shipped. See **[`OPTIMIZATIONS.md`](OPTIMIZATIONS.md)** for the
+per-change rationale (what/why/better, with `file:line` citations).
 
 ## Layout
 
@@ -13,14 +14,43 @@ optimized/
 │   ├── lib/                          shared DSP core (was ~70% copy-pasted per sketch)
 │   │   ├── lyra_imu.h                I2C + MPU reset/init + cold-boot bus recovery & retry
 │   │   ├── lyra_features.h           fixed-Δt scheduler, ZUPT gyro bias, 9-feature extraction
-│   │   └── lyra_classifier.h         stage-1 rules + stage-2 tree + fast cascade + custom matcher
+│   │   ├── lyra_classifier.h         stage-1 rules + stage-2 tree + fast cascade + custom matcher
+│   │   └── lyra_system.h             watchdog, reset/brownout forensics, I2C fault recovery, power flags (#8)
 │   ├── lyra_daily_hid/               output stage: BLE-HID media keys   (was newlyra_final)
 │   ├── lyra_calibration_stream/      output stage: BLE GATT stream + write-back
 │   ├── lyra_ev3_bridge/              output stage: BLE-UART gesture events
 │   └── lyra_collect_serial/          output stage: serial CSV datalog
-├── app/lib/custom_gesture.dart       Flutter matcher with the std-floor fix (#6)
+├── app/lib/
+│   ├── custom_gesture.dart           Flutter matcher with the std-floor fix (#6)
+│   └── ble_lyra_device.dart          hardened BLE device: no-throw connect, auto-reconnect,
+│                                     framing fix, paced writes (#9) — drop-in replacement
+├── bridge/lyra_to_ev3.py             hardened EV3 bridge: READY wait, heartbeat, graceful
+│                                     park, reconnect, env-var hosts (#10)
+├── research/
+│   ├── lyra_ml.py                    extended LOSO harness (confusion matrices, --markdown, --json)
+│   ├── firmware_port.py              Python reference port of the deployed firmware DSP/classifier
+│   ├── make_figures.py               regenerates 4 figures from the committed CSV
+│   └── figures/                      fig1..fig4 PNGs (all computed live from the data)
+├── tests/                            38 pytest tests (classifier, features, NONE-rejection,
+│                                     GTemplate blob + wire round-trips)
+├── docs/
+│   ├── ARCHITECTURE.md               Mermaid: system, classifier, calibration seq, GATT, EV3 path
+│   └── DEVELOPER_GUIDE.md            add a new gesture end-to-end (collect→analyze→emit→flash)
+├── reviews/
+│   ├── ENGINEERING_REVIEW.md         full audit with file:line findings (R/F/B/P/C/N/A/E/D series)
+│   ├── ADMISSIONS_REVIEW.md          impressive/weak/per-university + concrete actions
+│   ├── ROADMAP.md · TECH_DEBT.md · RISKS.md
+├── README_PROPOSED.md                drop-in replacement for the root README
 ├── README.md
 └── OPTIMIZATIONS.md
+```
+
+Run the checks:
+
+```bash
+python3 -m pytest optimized/tests/ -q            # 38 passed
+python3 optimized/research/lyra_ml.py --markdown # regenerate paper tables
+python3 optimized/research/make_figures.py       # regenerate figures
 ```
 
 Each sketch now differs **only in its output stage**; all sensing/DSP/classification

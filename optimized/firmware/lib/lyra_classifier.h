@@ -100,7 +100,8 @@ inline Gesture classifyFast(const Features& f, float gyroFloor, float ratioCut,
 // ---- custom-gesture templates (shared NVS blob, byte-identical layout) -------
 static constexpr int NUM_FEATURES = 9;
 static constexpr int MAX_CUSTOM   = 4;
-// Layout MUST stay byte-identical across every build (shared NVS blob).
+// Layout MUST stay byte-identical across every build (shared NVS blob) - see the
+// GTEMPLATE_SCHEMA_VERSION note below on how a future layout change is made safe.
 struct GTemplate {
   char  name[16];
   char  action;            // 'P' play/pause 'N' next 'B' prev 'U' vol+ 'D' vol- 'M' mute
@@ -108,6 +109,27 @@ struct GTemplate {
   float std[NUM_FEATURES];
   float thresh;            // RMS z-score match threshold
 };
+
+// NVS schema version for the persisted GTemplate blob (fixes N1 / T9).
+// BUMP THIS by one whenever the GTemplate field layout changes in ANY way that
+// alters its bytes - add / remove / reorder a field, resize name[], change a
+// type, or add/remove struct padding (e.g. an __attribute__((packed)) on one
+// build but not another). An old stored blob is then REJECTED at load instead of
+// being silently reinterpreted with the new layout (which would corrupt
+// calibration data with no error and no crash).
+//
+// The version is written as the FIRST BYTE of each persisted per-template NVS
+// record: record = [uint8_t schemaVersion][GTemplate bytes]. GTemplate ITSELF is
+// unchanged (still the byte-identical 96-byte layout the app and the parity tests
+// pin) - the version framing lives AROUND the struct, not inside it, so:
+//   * test_gtemplate_blob_layout_is_96_bytes (the 96-byte pin) still holds, and
+//   * the BLE wire format is unaffected: the app<->device custom-gesture protocol
+//     is the ASCII `G,<name>,<action>,<means..>,<stds..>,<thresh>` line (see
+//     app/lib/custom_gesture.dart -> sendCustomGesture), which carries no binary
+//     struct at all. It needs NO version byte; only the NVS blob does.
+static constexpr uint8_t GTEMPLATE_SCHEMA_VERSION = 1;
+// One persisted NVS record = the 1-byte version stamp + the raw GTemplate.
+static constexpr size_t GTEMPLATE_RECORD_SIZE = 1 + sizeof(GTemplate);
 
 // RMS z-score distance of a feature vector to a template (lower = closer).
 // Keeps the 1e-3f std floor - the guard the app's distance() was missing (#6).
@@ -156,13 +178,45 @@ inline void loadTreeNVS(Preferences& prefs, TreeParams& tp) {
   tp.pgHighSplit = prefs.getFloat("tPgHi",  tp.pgHighSplit);
 }
 
+// Persist custom-gesture templates. Writes each as a versioned record
+// [GTEMPLATE_SCHEMA_VERSION][GTemplate] under key "g%d", then the count under
+// "gn". Pair with loadCustomNVS below (which rejects any record not stamped with
+// the current version). Builds that used to write the bare struct via
+// putBytes(&t, sizeof(GTemplate)) should call THIS instead so the version byte
+// is present - an unversioned legacy blob now loads as zero customs (defaults).
+inline void saveCustomNVS(Preferences& prefs, const GTemplate* customs, int count) {
+  if (count > MAX_CUSTOM) count = MAX_CUSTOM;
+  for (int i = 0; i < count; i++) {
+    uint8_t rec[GTEMPLATE_RECORD_SIZE];
+    rec[0] = GTEMPLATE_SCHEMA_VERSION;
+    memcpy(rec + 1, &customs[i], sizeof(GTemplate));
+    char key[4]; snprintf(key, sizeof(key), "g%d", i);
+    prefs.putBytes(key, rec, sizeof(rec));
+  }
+  prefs.putInt("gn", count);
+}
+
 // Load custom-gesture templates. Returns the count (clamped to MAX_CUSTOM).
+// Every record must carry the current GTEMPLATE_SCHEMA_VERSION as its first byte;
+// a record that is the wrong length (a legacy bare-struct blob) or stamped with a
+// different version (an old firmware's layout) is REJECTED - we discard the WHOLE
+// stored set and fall back to defaults (return 0) rather than reinterpret stale
+// bytes as the current struct. Never crashes: a mismatch is logged and skipped.
 inline int loadCustomNVS(Preferences& prefs, GTemplate* customs) {
   int n = prefs.getInt("gn", 0);
   if (n > MAX_CUSTOM) n = MAX_CUSTOM;
   for (int i = 0; i < n; i++) {
     char key[4]; snprintf(key, sizeof(key), "g%d", i);
-    prefs.getBytes(key, &customs[i], sizeof(GTemplate));
+    uint8_t rec[GTEMPLATE_RECORD_SIZE];
+    size_t got = prefs.getBytes(key, rec, sizeof(rec));
+    if (got != sizeof(rec) || rec[0] != GTEMPLATE_SCHEMA_VERSION) {
+      Serial.print("# custom gesture NVS: g"); Serial.print(i);
+      Serial.print(" schema v"); Serial.print(got ? rec[0] : 0);
+      Serial.print(" != current v"); Serial.print(GTEMPLATE_SCHEMA_VERSION);
+      Serial.println(" -- discarding stored custom gestures (using defaults)");
+      return 0;                       // reject: do not reinterpret an old layout
+    }
+    memcpy(&customs[i], rec + 1, sizeof(GTemplate));
   }
   return n;
 }

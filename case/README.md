@@ -57,8 +57,18 @@ or add a TP4056 — don't charge an unmanaged cell.
 
 ## Print
 - Material: **PLA or PETG**. PETG if it'll sit against skin in the sun.
-- 0.2 mm layers, 3 perimeters, 20–30% infill. **No supports needed.**
-- Orientation: both halves print open-side **up** (as laid out in `lyra_plate.stl`).
+- 0.2 mm layers, 3 perimeters, 20–30% infill. **No supports needed.** Add a
+  **brim** (~3 mm) — the parts are small and the top prints on a narrow rim.
+- Orientation: use the parts **as laid out in `lyra_plate.stl`** — base and
+  battery open-side up, the **top flipped** (wall rim on the bed, lip pointing
+  up). ⚠️ Do **not** print the top lip-down: its first 2 mm is only the thin
+  0.9 mm alignment lip, and the whole shell cross-section then appears in
+  mid-air above it — it curls, the nozzle catches the curl, and the part
+  blobs out (this failed twice before the STLs were re-oriented). The
+  divider bridges the ESP pocket when flipped; PLA handles that span fine.
+- **Pro top (`lyra_pro_top.stl`) can't be flipped** (pillowed dome). Print it
+  lip-down but with a brim **and supports** (build-plate-only is enough — the
+  overhang ring is just 2 mm up); support scars land on the hidden seam face.
 
 ## Wiring (4 nets, I2C)
 | MPU-6050 pin | ESP32-C3 SuperMini pad | use the cluster on… |

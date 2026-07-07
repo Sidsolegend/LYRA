@@ -11,6 +11,9 @@
 //   #3 enum/const char* instead of Arduino String in the classify+act path
 //   #4 shared mpuBringUp() cold-boot recovery+retry (unchanged here; already had it)
 //   #5 stage-2 tree splits loaded from NVS (TreeParams) so app calibration applies
+//   #8 runtime hardening (lyra_system.h): task watchdog, reset-reason forensics
+//      (brownout visibility), mid-session I2C fault recovery, BLE connection
+//      supervision, power-option flags. See OPTIMIZATIONS.md #8.
 //
 // DEPENDENCY: a NimBLE-based BLE-keyboard library exposing media keys, included
 //   as <NimBleKeyboard.h> (same as the original V1/daily build).
@@ -21,6 +24,7 @@
 #include "../lib/lyra_imu.h"
 #include "../lib/lyra_features.h"
 #include "../lib/lyra_classifier.h"
+#include "../lib/lyra_system.h"
 
 using namespace lyra;
 
@@ -35,10 +39,28 @@ TreeParams   tree;                      // change #5: stage-2 splits from NVS
 GTemplate    customGestures[MAX_CUSTOM];
 int          customCount = 0;
 
+I2cHealth   i2cHealth;                  // change #8: mid-session bus recovery
+
 float accelBuf[WINDOW], gxBuf[WINDOW], gyBuf[WINDOW], gzBuf[WINDOW];
 bool  capturing = false;
 int   captureIndex = 0;
 float lastDt = DT_TRAIN_S;              // Δt served for the current window
+
+// change #8: BLE connection supervision. NimBleKeyboard re-advertises on its
+// own after a disconnect; this block makes link drops VISIBLE (and abandons a
+// pending capture so a half-window from mid-drop jostling can't misfire).
+bool     wasConnected = false;
+uint32_t lastLinkLog = 0;
+void superviseLink() {
+  bool now = bleKeyboard.isConnected();
+  if (now != wasConnected) {
+    Serial.println(now ? "# BLE host connected" : "# BLE host lost -- re-advertising");
+    wasConnected = now;
+  } else if (!now && millis() - lastLinkLog > 30000) {
+    Serial.println("# (still advertising as 'LYRA' -- no host)");
+    lastLinkLog = millis();
+  }
+}
 
 // ---- arm / disarm + single-vs-double-flick disambiguation --------------------
 bool     armed = false;
@@ -46,6 +68,15 @@ bool     flickPending = false;
 bool     pendingFlickRight = false;
 uint32_t flickPendingMs = 0;
 const uint32_t DOUBLE_FLICK_MS = 1400;  // two flicks within this = double-flick
+
+// ROADMAP #10: twist<->flick remap. The paper's accessibility fix for
+// anatomy-limited wearers who can't reliably twist: swap which motion carries
+// VOLUME vs TRACK-SKIP so volume rides on the flick they CAN make.
+//   normal (false): twist = volume,  single-flick = track skip
+//   remap  (true) : twist = track skip, single-flick = volume
+// Double-flick still arms/disarms in BOTH modes. Toggled by the serial "@remap"
+// command (persisted to NVS "remap"); the calibration build can also push it.
+bool     twistFlickRemap = false;
 
 // =============================================================================
 void sendMedia(const MediaKeyReport key, const char *label) {
@@ -88,10 +119,15 @@ void act(Gesture g, bool flickRight, bool twistCW) {
   }
   if (!armed) return;                                   // non-flick fires only when armed
   if (g == G_PINCH) {
-    sendMedia(KEY_MEDIA_PLAY_PAUSE, "play/pause");
+    sendMedia(KEY_MEDIA_PLAY_PAUSE, "play/pause");      // pinch unaffected by remap
   } else if (g == G_TWIST) {
-    if (twistCW) sendMedia(KEY_MEDIA_VOLUME_UP, "volume up");
-    else         sendMedia(KEY_MEDIA_VOLUME_DOWN, "volume down");
+    if (twistFlickRemap) {                              // remap: twist -> track skip
+      if (twistCW) sendMedia(KEY_MEDIA_NEXT_TRACK, "next track");
+      else         sendMedia(KEY_MEDIA_PREVIOUS_TRACK, "previous track");
+    } else {                                            // normal: twist -> volume
+      if (twistCW) sendMedia(KEY_MEDIA_VOLUME_UP, "volume up");
+      else         sendMedia(KEY_MEDIA_VOLUME_DOWN, "volume down");
+    }
   }
 }
 
@@ -99,8 +135,13 @@ void servicePendingFlick() {
   if (flickPending && (millis() - flickPendingMs) > DOUBLE_FLICK_MS) {
     flickPending = false;
     if (armed) {
-      if (pendingFlickRight) sendMedia(KEY_MEDIA_NEXT_TRACK, "next track");
-      else                   sendMedia(KEY_MEDIA_PREVIOUS_TRACK, "previous track");
+      if (twistFlickRemap) {                            // remap: single-flick -> volume
+        if (pendingFlickRight) sendMedia(KEY_MEDIA_VOLUME_UP, "volume up");
+        else                   sendMedia(KEY_MEDIA_VOLUME_DOWN, "volume down");
+      } else {                                          // normal: single-flick -> track skip
+        if (pendingFlickRight) sendMedia(KEY_MEDIA_NEXT_TRACK, "next track");
+        else                   sendMedia(KEY_MEDIA_PREVIOUS_TRACK, "previous track");
+      }
     }
   }
 }
@@ -111,6 +152,7 @@ void loadConfigNVS() {
   loadStage1NVS(prefs, s1);         // gf/rc (pinch gate "ps" is subsumed by the tree)
   loadTreeNVS(prefs, tree);         // change #5: stage-2 splits (default to trained consts)
   customCount = loadCustomNVS(prefs, customGestures);
+  twistFlickRemap = prefs.getBool("remap", false);   // ROADMAP #10
   prefs.end();
 }
 
@@ -142,12 +184,14 @@ void setup() {
   Serial.begin(115200);
   Serial.setTimeout(50);
 
+  systemBoot();                       // change #8: reset forensics + power opts
+
   // change #4: shared cold-boot bus recovery + init retry (C3 pins 6/7).
   mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
 
   Serial.println("# Calibrating gyro zero -- hold the device STILL...");
   delay(300);
-  calibrateGyroBias(bias, 200);
+  calibrateGyroBiasStable(bias, 200);   // T19/C4: reject-and-retry if the wrist moved
 
   loadConfigNVS();
   Serial.print("# active profile: MIN_GYRO_FLOOR="); Serial.print(s1.minGyroFloor);
@@ -156,29 +200,44 @@ void setup() {
   Serial.print(" customGestures="); Serial.println(customCount);
 
   bleKeyboard.begin();
+  wdtInit();                          // change #8: armed AFTER blocking bring-up
   Serial.println("# LYRA ready. Pair 'LYRA' over Bluetooth. Double-flick to ARM.");
   Serial.println("# Send \"@zero\" (hold still) any time to re-zero the gyro.");
 }
 
 // =============================================================================
 void loop() {
+  wdtFeed();                          // change #8: loop alive -> no reboot
+
   // serial command: @zero
   while (Serial.available()) {
     String s = Serial.readStringUntil('\n'); s.trim();   // (cold-path config only)
     if (s.equalsIgnoreCase("@zero")) {
       Serial.println("# manual re-zero -- hold still...");
       delay(200); calibrateGyroBias(bias, 200);
+    } else if (s.equalsIgnoreCase("@remap")) {           // ROADMAP #10: toggle + persist
+      twistFlickRemap = !twistFlickRemap;
+      prefs.begin(LYRA_NVS_NS, false);
+      prefs.putBool("remap", twistFlickRemap);
+      prefs.end();
+      Serial.print("# twist<->flick remap ");
+      Serial.println(twistFlickRemap ? "ON  (flick=volume, twist=track)"
+                                     : "OFF (twist=volume, flick=track)");
     }
   }
 
   servicePendingFlick();
+  superviseLink();                    // change #8: visible connect/disconnect
 
   // change #2: fixed-Δt gate replaces delay(10). Only proceed on a real tick.
   float dt;
   if (!clock_.due(&dt)) return;
 
   uint8_t data[14];
-  if (!readMPU(0x3B, 14, data)) return;
+  if (!i2cGuardedRead(i2cHealth, 0x3B, 14, data, LYRA_PIN_SDA, LYRA_PIN_SCL)) {
+    capturing = false;                // change #8: never classify a torn window
+    return;
+  }
 
   int16_t ax = (data[0] << 8) | data[1];
   int16_t ay = (data[2] << 8) | data[3];

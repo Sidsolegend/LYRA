@@ -1,9 +1,15 @@
 # LYRA
 
-A wearable **gesture-control system** — an IMU on the wrist detects hand gestures
-(flick, twist, pinch, double-flick) and turns them into real-time media control. An
-ESP32 + MPU-6050 classifies gestures on-device, and a companion Flutter app pairs over
-BLE to teach the gestures, calibrate thresholds to the wearer, and record custom gestures.
+**An app-free wrist gesture controller with an on-device hybrid classifier —
+and a leave-one-subject-out study you can re-run from this repo in one command.**
+
+LYRA is a wrist-worn wearable (ESP32-C3 + 6-axis IMU) that recognizes hand
+gestures — **flick, twist, pinch, double-flick** — entirely on the
+microcontroller and acts as a standard **Bluetooth-HID media keyboard**: no
+phone, no app, no cloud in the recognition loop. A two-stage classifier (fixed
+rules + a small decision tree confined to the boundary where rules fail) was
+trained and evaluated **across multiple wearers with leave-one-subject-out
+validation**, and the committed dataset regenerates the deployed model.
 
 <p align="center">
   <img src="lyra-preview.jpeg" alt="LYRA breadboard prototype on the wrist" width="460">
@@ -11,144 +17,185 @@ BLE to teach the gestures, calibrate thresholds to the wearer, and record custom
 
 ---
 
-## Repository layout
+## Why it's interesting
+
+- **On-device ML, honestly evaluated.** Most hobby gesture projects report
+  accuracy on the builder's own hand. LYRA reports **leave-one-subject-out**
+  numbers over three wearers, publishes the raw data, and the analysis script
+  emits the exact decision tree that is hard-coded in the firmware — the
+  committed data regenerates the committed model.
+- **A hybrid by evidence, not by taste.** Flicks separate cleanly across every
+  hand under fixed rules (96–100%), and a learned tree that also predicts flick
+  *overfits at N=3* (its held-out flick score collapses to 74%). So rules own
+  the noise floor and flicks; the tree is confined to the twist/pinch boundary
+  where fixed thresholds genuinely fail. The failure mode of each approach is
+  measured, not assumed.
+- **A negative result and an accessibility finding, reported as such.** A *tap*
+  gesture was dropped after two sessions proved it indistinguishable from twist
+  in IMU data. And one participant's twist "errors" turned out to be
+  **anatomy-limited** (limited wrist pronation) — no classifier can recover a
+  motion that wasn't performed; the fix is gesture *redesign*, not more ML.
+- **False positives are handled by interaction design.** A double-flick
+  arms/disarms the controller, so hair-scratches and daily motion fire nothing.
+  The residual armed false-positive rate is measured and reported (7–10%).
+
+## Results (regenerate with one command)
+
+```bash
+python3 research/lyra_ml.py research/lyra_multisubject.csv
+# extended output (confusion matrices, per-subject LOSO, markdown tables, figures):
+python3 optimized/research/lyra_ml.py --markdown
+python3 optimized/research/make_figures.py
+```
+
+Pooled leave-one-subject-out accuracy over the three complete subjects
+(419 labeled gesture windows, fixed default thresholds — no per-user tuning²):
+
+| Classifier | Pinch | Flick | Twist | False-positive |
+|---|---|---|---|---|
+| Rules only (deployed cascade) | 76% | 99% | 63% | 7% |
+| Decision tree (depth 3) | 73% | 86%¹ | 81% | 10% |
+| Logistic regression | 77% | 92% | 75% | 9% |
+| **Hybrid (deployed)** | **79%** | **99%** | **76%** | **10%** |
+
+¹ The pure tree still underperforms the rules on flick (86% vs 99%) — the
+direct evidence for confining the learned stage to twist/pinch and letting the
+stage-1 rules keep flick.
+
+² Regenerated with the stage-2 CART's minimum leaf size set to **3**, the value
+the deployed firmware's tree was built with (`optimized/research/lyra_ml.py`
+defaults to `--min-leaf 3`; add `--depth 4 --emit` to reproduce the flashed
+`stage2()` byte-for-byte, incl. the `peakGyro ≤ 422.05` high-branch split). At
+the engine default `min_leaf=4` the hybrid twist regenerates as 83% and the
+high-branch split as 490.1 — a real but **non-deployed** tree. The 76% here
+matches `paper/lyra_paper_draft.md` Table 2 and the firmware; see
+`optimized/paper/ERRATA.md`.
+
+Per-subject twist under the hybrid: the recognition-limited wearer rises 58% →
+100%; the anatomy-limited wearer only 19% → 23% — the decomposition the paper
+(`paper/lyra_paper_draft.md`) is about. All numbers above are regenerated from
+the committed CSV; if you get different ones, that's a bug — file it.
+
+## How recognition works
+
+1. **ZUPT bias handling** — gyro zero measured at boot, then opportunistically
+   re-zeroed whenever the wrist is still (clamped to ±7 dps of the trusted zero
+   so motion can't corrupt it).
+2. **Event-triggered windowing** — when accel magnitude crosses **1.35 g**, a
+   60-sample (~600 ms) window is captured. No orientation tracking, no
+   continuous state.
+3. **9 features** per window: peak gyro, axis-concentration ratio, duration
+   count, signed gy/gz peaks, peak/mean/std accel, spike count.
+4. **Stage 1 (rules):** below the 220 dps floor → reject; ≥700 dps with energy
+   concentrated in one axis → flick (direction from the signed peak).
+5. **Stage 2 (learned):** everything else goes to a 6-split CART tree
+   (twist / pinch / reject) trained on the multi-subject residual and emitted
+   as C++ by `research/lyra_ml.py`.
+6. **Arm/disarm:** double-flick toggles; when disarmed nothing fires.
+
+Full diagrams (system, classifier, calibration sequence, BLE GATT):
+[`optimized/docs/ARCHITECTURE.md`](optimized/docs/ARCHITECTURE.md).
+
+## Repository map
 
 ```
 LYRA/
-├── app/          Flutter (Android) companion app — pairing, calibration, custom gestures
-├── firmware/     ESP32 Arduino sketches
-│   ├── lyra_calibration_stream_new/   calibration + BLE streaming (the app talks to this)
-│   ├── newlyra_final/                 daily media controller (HID keyboard)
-│   ├── lyra_ev3_bridge/               emits gesture events (serial/BLE) for the EV3 arm
-│   ├── lyra_collect_serialnew/        serial datalogging for ML data collection
-│   └── archive/                       earlier experimental sketches
-├── ev3/          EV3 robotic-arm control (Pybricks): lyra_arm.py, lyra_routines.py, tuning helpers
-├── bridge/       Mac-side bridge that turns wrist gestures into EV3 arm commands
-├── research/     gesture-log analysis (Python, stdlib-only) + figures + raw data
-├── EV3.md        full EV3-arm guide: architecture, run-it-yourself, routines, tuning
-└── lyra-preview.jpeg
+├── firmware/                      ESP32 Arduino sketches (as flashed/shipped)
+│   ├── newlyra_final/             daily BLE-HID media controller (hybrid classifier)
+│   ├── lyra_calibration_stream_new/  BLE streaming + config write-back (app target)
+│   ├── lyra_collect_serialnew/    serial CSV datalogger (built the dataset)
+│   ├── lyra_ev3_bridge/           gesture events over BLE-UART (robot arm)
+│   └── archive/                   development history (Jun 11 → Jun 23 sketches)
+├── optimized/                     hardened duplicates + shared lib/ + reviews + tests
+│   ├── firmware/lib/              de-duplicated DSP core (imu / features / classifier / system)
+│   ├── research/                  extended LOSO harness, figure generator, firmware port
+│   ├── tests/                     38 pytest tests (classifier, features, serialization)
+│   └── reviews/                   engineering review, roadmap, risks
+├── app/                           Flutter companion app (calibration, custom gestures)
+├── research/                      dataset + stdlib-only LOSO harness + figures
+│   ├── lyra_multisubject.csv      419 labeled windows, 4 subjects  ← the data
+│   └── lyra_ml.py                 LOSO harness; emits the stage-2 tree as C++
+├── paper/lyra_paper_draft.md      write-up (methods, results, limitations, ethics)
+├── bridge/ · ev3/ · EV3.md        gesture-controlled LEGO EV3 arm (bonus build)
+└── case/                          parametric OpenSCAD enclosure + STLs
 ```
-
-> **Bonus build — gesture-controlled robotic arm.** LYRA can drive a LEGO EV3 arm
-> live from wrist gestures (flick = base, twist = lift, pinch = grip), or play
-> standalone preset/recorded routines on the arm. See **[`EV3.md`](EV3.md)**.
-
----
-
-## What it does
-
-LYRA detects hand gestures using a 6-axis IMU and classifies them in real time
-on-device — no cloud, no phone required for the core detection loop.
-
-### Supported gestures
-
-| Gesture | Status | Detection method |
-|---|---|---|
-| Flick | ✅ Reliable | Gyro concentration ratio (energy in one axis) |
-| Twist | ✅ Reliable | Gyro concentration ratio (energy spread across axes) |
-| Pinch (air-grab) | ✅ Reliable | Peak gyro magnitude (lowest-intensity gesture) |
-| Double-flick | ✅ Used as arm/disarm | Two flicks in quick succession |
-
-*Tap was attempted and dropped — confirmed across two independent data sessions to be
-physically indistinguishable from twist using IMU data alone, regardless of technique.*
-
----
-
-## How detection works
-
-1. Gyro bias is calibrated once at startup (still, flat) to remove sensor drift.
-2. Accelerometer magnitude (`sqrt(ax²+ay²+az²)`) is monitored continuously — it stays
-   ~1g at rest regardless of hand orientation, since gravity's total pull is constant and
-   only the carrying axis changes.
-3. When magnitude crosses a trigger threshold, a short window of motion is captured and
-   classified using peak gyro magnitude and axis-concentration ratio.
-4. Double-flick arms/disarms the controller so everyday motion isn't misread as a gesture.
-
----
-
-## The two firmware builds
-
-You flash **one at a time**; they share an on-device NVS config blob (namespace `lyracfg`).
-
-| Build | Role | App connects? |
-|---|---|---|
-| `lyra_calibration_stream_new` | Calibration + BLE streaming. Advertises `LYRA-CAL`; streams one CSV feature row per gesture; accepts profile + custom-gesture write-back. | **Yes** — the only build the app talks to. |
-| `newlyra_final` | Daily media controller (HID keyboard). Double-flick arms; flick/twist/pinch fire media keys; matches custom gestures from NVS. | No |
-| `lyra_collect_serialnew` | Serial datalogging for ML data collection. | No |
-
-> Flash the calibration build to onboard a wearer (the app saves their profile/gestures to
-> NVS), then flash the HID build for daily use — it reads the **same NVS**.
-> **Never select "Erase All Flash Contents"** when flashing — it wipes that shared config.
-
----
-
-## The companion app (`app/`)
-
-A Flutter/Android app that is the setup & onboarding tool for the wristband:
-
-- **Auto-pairs** over BLE to the first `LYRA-CAL` device (Nordic-UART-style service).
-- **Live gesture stream** drives a guided calibration flow that tunes thresholds to the wearer.
-- **Custom gestures** — record up to 4, pick an action from a 6-action picker
-  (play/pause, next, prev, vol±, mute), test, and sync back to the device.
-- Preferences persist locally (`shared_preferences`); profile and gestures are pushed back
-  to the device over BLE.
-
-### Build & run
-```bash
-cd app
-flutter pub get
-flutter devices            # confirm a physical phone (emulators have no BLE radio)
-flutter run                # build, install, launch
-# or: flutter build apk --release
-```
-The ESP32 must be running the **calibration** firmware, powered, and nearby. On first
-connect, allow the Bluetooth / Nearby-devices prompt. For UI-only work with no hardware,
-set `kUseRealDevice = false` in `app/lib/main.dart` and use an emulator.
-
-See [`app/NOTES.md`](app/NOTES.md) for the full app↔firmware contract (BLE UUIDs, CSV
-schema, write-back protocol) and engineering notes.
-
----
 
 ## Hardware
 
-- **MCU:** ESP32
-- **IMU:** MPU-6050 (6-axis accel + gyro), I²C
-- **Wiring:** SDA → GPIO21, SCL → GPIO22, VCC → 3.3V
+| Part | Detail |
+|---|---|
+| MCU | **ESP32-C3 SuperMini** (RISC-V, BLE 5) |
+| IMU | MPU-6050-class 6-axis clone (WHO_AM_I `0x70` — handled) |
+| I²C | **SDA = GPIO6, SCL = GPIO7**, 100 kHz (classic ESP32 dev board used 21/22) |
+| Config | accel ±4 g (8192 LSB/g), gyro ±2000 dps (16.4 LSB/dps) |
+| Power | LiPo in the printed case (`case/`); charge via USB-C |
 
----
+> The C3 SuperMini has no EN button, and clone MPUs power up flaky on cold
+> boot — the firmware performs a "software EN press" (settle → I²C bus recovery
+> → DEVICE_RESET → retry until WHO_AM_I answers).
 
-## Research (`research/`)
+## Build & flash
 
-Stdlib-only Python tools for evaluating gesture-log data, plus the figures and raw log
-used during development:
+Arduino IDE (or `arduino-cli`) with the ESP32 core + **NimBLE-Arduino 2.x**
+(+ a NimBLE `BleKeyboard` for the HID build):
 
-- `analyze_gestures.py` — reads a gesture log and prints a confusion matrix, per-gesture
-  accuracy, false-positive/miss rates, and a per-subject breakdown.
-- `pinch_separation.py` — analysis of pinch vs. twist separability.
-- `lyra_fig*.png` — accelStd separation, decision-tree overfitting, and before/after plots.
-- `lyra_log.csv` — raw labeled gesture log.
+1. Open the sketch (`firmware/newlyra_final/` for daily use;
+   `firmware/lyra_calibration_stream_new/` to onboard via the app).
+2. Board: *ESP32C3 Dev Module*. **Never select "Erase All Flash Contents"** —
+   the two builds share a config blob in NVS (namespace `lyracfg`), and erasing
+   wipes your calibration and custom gestures.
+3. Flash, open Serial @115200, hold the device still for the boot gyro zero.
+4. Pair **"LYRA"** from any phone/laptop. Double-flick to arm. Flick = next/prev,
+   twist = volume, pinch = play/pause.
+
+The `optimized/firmware/` duplicates add a watchdog, brownout forensics,
+mid-session I²C recovery and fixed-rate sampling on top of the same behavior —
+see [`optimized/OPTIMIZATIONS.md`](optimized/OPTIMIZATIONS.md).
+
+## Companion app (optional — calibration only)
+
+Daily use needs no app. To tune thresholds to a new wearer or record up to 4
+custom gestures: flash the calibration build, then
 
 ```bash
-python3 research/analyze_gestures.py research/lyra_log.csv
+cd app && flutter pub get && flutter run    # physical Android phone (BLE)
 ```
 
----
+The app streams one feature row per gesture, runs a guided 5-gesture × 10-rep
+calibration, derives per-user thresholds, and writes them back over BLE to NVS
+(`P,…` / `G,…` / `C` lines — protocol in `app/NOTES.md`). Re-flash the daily
+build; it reads the same NVS.
 
-## Known limitations
+## Reproduce the ML results
 
-- Thresholds were originally tuned to one wearer; the app's per-user calibration is the fix,
-  and per-device gyro-bias re-zeroing may still be needed on a new sensor.
-- The "Modes" screen (Media / Presentation / Reading) is currently an app-side preference
-  only — the daily firmware is a media-only HID, so non-media modes need a firmware redesign.
-- Tested on a breadboard prototype on one wrist; not yet validated across grip angles,
-  walking, or extended daily wear.
+```bash
+python3 research/lyra_ml.py research/lyra_multisubject.csv          # tables 1+2 + C++ tree
+python3 optimized/research/lyra_ml.py --markdown --json out.json    # + confusion matrices
+python3 optimized/research/make_figures.py                          # 4 PNGs from the CSV
+python3 -m pytest optimized/tests/ -q                               # 38 tests
+```
 
----
+Everything is stdlib-only except the figure script (matplotlib). The harness
+also emits the stage-2 tree as C++ — diff it against `stage2()` in
+`firmware/newlyra_final/newlyra_final.ino` to verify the deployed model matches
+the data.
 
-## Status
+## Bonus: gesture-controlled robot arm
 
-Core gesture recognition is functional and reliable, the app connects to the ESP32 and the
-live gesture stream drives calibration end-to-end, and profile write-back reaches the
-device. Next: hardware-test the custom-gesture round-trip, optional device-side modes, and
-broader wear testing.
+The same wrist unit can drive a LEGO EV3 arm live (flick = base, twist = lift,
+pinch = grip), and live sessions can be recorded as replayable routines. See
+[`EV3.md`](EV3.md).
+
+## Honest limitations
+
+- N = 3 complete subjects; every number is directional, not settled.
+- Pinch vs vigorous scratching is not separable at the feature level; the
+  arm/disarm gate is the mitigation, by design.
+- One wearer's twist is anatomy-limited (~50% even under the hybrid); the
+  planned fix is remapping, not recognition.
+- Breadboard-validated; not yet tested across grip angles, walking, or
+  multi-day wear.
+
+## License
+
+See [`LICENSE`](LICENSE).

@@ -21,12 +21,14 @@
 #include "../lib/lyra_imu.h"
 #include "../lib/lyra_features.h"
 #include "../lib/lyra_classifier.h"
+#include "../lib/lyra_system.h"     // change #8: wdt + reset forensics + I2C recovery
 
 using namespace lyra;
 
 // ---- runtime state -----------------------------------------------------------
 GyroBias    bias;
 SampleClock clock_;
+I2cHealth   i2cHealth;              // change #8
 
 float accelBuf[WINDOW], gxBuf[WINDOW], gyBuf[WINDOW], gzBuf[WINDOW];
 bool  capturing = false;
@@ -64,6 +66,8 @@ void setup() {
   Serial.begin(115200);
   Serial.setTimeout(50);
 
+  systemBoot();                       // change #8: reset forensics + power opts
+
   // change #4: shared cold-boot bus recovery + retry (original had none).
   mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
 
@@ -71,6 +75,7 @@ void setup() {
   delay(300);
   calibrateGyroBias(bias, 200);
 
+  wdtInit();                          // change #8: armed AFTER blocking bring-up
   Serial.print("# free heap at boot: "); Serial.println(ESP.getFreeHeap());
   Serial.println("subject,label,peakGyro,ratio,durationCount,gySigned,gzSigned,peakAccel,accelMean,accelStd,spikeCount,classified");
   Serial.println("# READY (serial-only, no BLE). Type \"@name\", then FLICK/TWIST/PINCH/GARBAGE + Enter before each rep.");
@@ -78,6 +83,8 @@ void setup() {
 
 // =============================================================================
 void loop() {
+  wdtFeed();                          // change #8
+
   while (Serial.available()) {
     String s = Serial.readStringUntil('\n'); s.trim();   // cold-path label/subject control
     if (s.length() > 0) {
@@ -101,7 +108,10 @@ void loop() {
   if (!clock_.due(&dt)) return;
 
   uint8_t data[14];
-  if (!readMPU(0x3B, 14, data)) return;
+  if (!i2cGuardedRead(i2cHealth, 0x3B, 14, data, LYRA_PIN_SDA, LYRA_PIN_SCL)) {
+    capturing = false;                // change #8: never log a torn window
+    return;
+  }
 
   int16_t ax = (data[0] << 8) | data[1];
   int16_t ay = (data[2] << 8) | data[3];

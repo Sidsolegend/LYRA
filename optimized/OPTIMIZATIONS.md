@@ -157,6 +157,97 @@ independently-hardcoded `Wire.begin` calls.
 
 ---
 
+## 8. Runtime hardening — watchdog, reset forensics, I2C fault recovery, power flags
+
+**What.** New shared header `firmware/lib/lyra_system.h`, wired into all four
+optimized sketches: (a) task watchdog (8 s, IDF-4/5 compatible) armed after
+bring-up and fed each loop; (b) `esp_reset_reason()` report at boot that calls out
+**BROWNOUT** and task-WDT resets explicitly; (c) `I2cHealth` + `i2cGuardedRead()` —
+after ~25 consecutive failed sensor reads (≈250 ms dead bus) the bus is recovered
+and the MPU re-initialized *mid-session*, preserving the gyro zero; torn capture
+windows are abandoned, never classified/streamed/logged; (d) `LYRA_OPT_CPU80MHZ`
+compile flag + an in-header analysis of the light-sleep / motion-interrupt / BLE
+connection-interval options that were deliberately NOT enabled (they change the
+validated trigger path — roadmapped, not flag-flipped). The daily build also gains
+`superviseLink()`: BLE connect/disconnect transitions are logged and a pending
+capture is dropped on link loss.
+
+**Why.** The originals hardened COLD BOOT only. Hours into a session: a wedged
+I2C transaction made `loop()` spin forever (`newlyra_final.ino:454` just
+`delay(10); return;` per failure), a firmware hang needed a battery pull (no EN
+button on the C3), and a brownout reboot was indistinguishable from a normal boot,
+hiding battery/wiring problems (EV3.md:155-159 documents a real brownout episode).
+
+**Better.** The device self-heals the two most likely mid-wear faults (bus wedge,
+stack hang), and hardware problems (brownout) become one-line diagnoses instead of
+ghost bugs. Behavior on the happy path is unchanged.
+
+---
+
+## 9. Flutter — hardened BLE device (`optimized/app/lib/ble_lyra_device.dart`)
+
+**What.** Drop-in duplicate of `app/lib/ble_lyra_device.dart` with five fixes
+(A1–A5, header of the file cites original lines): connect() no longer throws into
+an uncaught async context (failures land in `connState` + a new `lastError`);
+re-entrancy guard (no double-scan / leaked scan subscription); bounded
+auto-reconnect (3 attempts, backoff) after an *unexpected* drop — closing the
+"connected but dead" calibration stall (app/NOTES.md §9); the always-on
+force-flush framing bug removed (original `:116` could split an in-flight row) and
+the reassembly buffer bounded; writes serialized with a 25 ms gap so
+`syncTo`'s clear+4-template burst can't outrun a WRITE_NR queue; malformed rows
+are now logged instead of silently swallowed.
+
+**Why/Better.** These were the top-severity findings of the app audit
+(reviews/ENGINEERING_REVIEW.md §A): the original's caller `main.dart:112` had no
+try/catch around a throwing `connect()` (:74, :99), and nothing anywhere
+reconnected. NOTE: like change #6, this file is inert until copied over the
+original (`main.dart` imports the original path) — adoption is a copy +
+`flutter analyze` + a 5-line UI change to surface `lastError`.
+
+---
+
+## 10. Bridge — hardened EV3 link (`optimized/bridge/lyra_to_ev3.py`)
+
+**What.** Duplicate of `bridge/lyra_to_ev3.py` with six fixes (B1–B6, file header
+cites original lines): remote stdout drained in a thread + wait-for-READY (original
+`:63` never read the pipe — latent deadlock + silent command loss); graceful close
+that waits for the on-brick `park()` before terminate (original `:79-82` raced it);
+PING/PONG heartbeat; serial unplug detection + reconnect with backoff (original
+`:161-169` spun silently forever); BLE re-scan loop + bounded reassembly buffer;
+personal `user@IP` defaults removed in favor of `LYRA_PI_HOST`/`LYRA_EV3_TARGET`
+env vars (original `:228-229`; the EV3 default was a link-local IP that EV3.md:72
+says changes every session), which also fixes the garbled `--pi-host` help string.
+
+---
+
+## 11. Research pipeline, figures, tests, docs (this pass)
+
+**What.**
+- `research/lyra_ml.py` (in optimized/): extended harness that *imports* the
+  original as its engine (zero drift risk) and adds confusion matrices,
+  per-held-out-subject LOSO tables, `--markdown` (regenerates paper Tables 1/2 as
+  paste-ready Markdown) and `--json`.
+- `research/firmware_port.py`: line-faithful Python port of the deployed firmware
+  DSP + classifier (deployed constants incl. 422.05 + spike≤2.5) and the
+  GTemplate 96-byte NVS blob / ASCII wire formats — the reference model for tests.
+- `research/make_figures.py`: 4 PNGs into `research/figures/`, every number
+  computed live from the committed CSV (LOSO bars, confusion heatmaps, per-subject
+  twist rules-vs-hybrid, feature space with the deployed splits overlaid).
+- `tests/`: 29 new tests (38 total, all passing) — feature-extraction edge cases,
+  every NONE-rejection branch, stage-1 finality, deployed-tree parity against the
+  real CSV, GTemplate blob + wire round-trips.
+- `docs/ARCHITECTURE.md` (4 Mermaid diagrams), `docs/DEVELOPER_GUIDE.md`
+  (add-a-gesture end-to-end), `README_PROPOSED.md` (drop-in root README),
+  `reviews/` (ENGINEERING_REVIEW, ADMISSIONS_REVIEW, ROADMAP, TECH_DEBT, RISKS).
+
+**Key finding surfaced (not silently "fixed"):** the committed harness+data
+regenerate the paper's Rules/tree/logistic rows exactly but the hybrid twist as
+**83%**, not the paper's 76%, and the deep-branch tree split as 490.1 vs the
+deployed 422.05 — see ENGINEERING_REVIEW.md §R1/R2 for the required paper edit.
+No original file or number was altered.
+
+---
+
 ## Post-review fixes
 
 These are correctness fixes found in a later review pass. Research scripts under

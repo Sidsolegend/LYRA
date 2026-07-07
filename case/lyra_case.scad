@@ -180,10 +180,17 @@ module lid(){
 }
 
 // ---------------------------------------------------------------------
+// print orientation for the top: FLIPPED (wall rim on the bed, lip up).
+// As modeled (lip-down) the first 2 mm is only the 0.9 mm lip ring, then the
+// whole shell cross-section appears in mid-air at z=lap and curls — printed
+// that way it failed twice. Flipped, every layer is supported (the divider
+// bridges the pocket, which PLA handles); use a brim, no supports.
+module top_print(){ translate([0,0,z_topWall]) rotate([180,0,0]) top(); }
+
 if      (part=="base")    base();
-else if (part=="top")     top();
+else if (part=="top")     top_print();
 else if (part=="lid")     lid();
 else if (part=="battery") battery_sled();
-else if (part=="plate"){ base(); translate([0,out_W+4,0]) top(); translate([out_L+8,0,0]) battery_sled(); if(make_lid) translate([0,2*(out_W+4),0]) lid(); }
+else if (part=="plate"){ base(); translate([0,out_W+4,0]) top_print(); translate([out_L+8,0,0]) battery_sled(); if(make_lid) translate([0,2*(out_W+4),0]) lid(); }
 else if (part=="batt_on"){ base(); color("SteelBlue") top(); color("DimGray") translate([0,0,-(sled_floor+batt_H+batt_clr)]) battery_sled(); }
 else { base(); color("SteelBlue") top(); if(make_lid) color("Gainsboro") translate([0,0,z_topWall+1]) lid(); }
