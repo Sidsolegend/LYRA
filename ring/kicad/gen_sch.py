@@ -134,7 +134,7 @@ R('R41', '10k', 'C25744', 'MOTOR_G', 'GND')
 P('D1', 'Device', 'D_Small', '1N4148WS', 'Diode_SMD:D_SOD-323', 'C2128', {'1': 'VBAT', '2': 'MOTOR_N'})   # flyback
 
 # ---------------------------------------------------------------- emblem LED (active HIGH on the ring)
-R('R50', '100R', 'C25076', 'LED_PWM', 'LED_A')
+R('R50', '33R', 'C25105', 'LED_PWM', 'LED_A')
 P('LED1', 'Device', 'LED_Small', 'KT-0805G green', 'LED_SMD:LED_0805_2012Metric', 'C2297', {'1': 'GND', '2': 'LED_A'})
 
 # ---------------------------------------------------------------- programming pads (flash before closing the ring)

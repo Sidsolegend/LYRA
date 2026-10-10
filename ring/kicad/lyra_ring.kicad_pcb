@@ -5098,7 +5098,7 @@
 				)
 			)
 		)
-		(property "Value" "100R"
+		(property "Value" "33R"
 			(at 0 1.17 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -5144,7 +5144,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25076"
+		(property "LCSC" "C25105"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(uuid "caf6d03b-f0e6-46c1-b9f5-6a4474ae3556")
