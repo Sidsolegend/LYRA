@@ -1,0 +1,195 @@
+# LYRA lantern charging dock: PropCulture3D "John Stewart Power Battery" at 60 %, with the
+# centre emblem turned into a charging peg the ring slides onto.
+#   python build_dock.py      (needs trimesh + manifold3d + numpy; reads the lantern .3mf and
+#                              the ring STLs from ../, writes STLs + dock_fit.png next to this file)
+#
+# Coordinates for the dock = the ring's band coordinates (ring/build_ring.py): ring axis = Y,
+# ring face toward -Z, bore centre at (x=0, z=-0.87). Docked pose: ring face UP, magnet end (+Y)
+# against the lantern. The peg axis is the ring axis; the lantern stop face is at Y = Y_STOP.
+#
+# Charging contacts: the ring's charge holes (band x = 5.0 / 8.2, y = 9.0, 1.5 mm) are filled
+# with brass pins (1.5 mm rod) that touch the PCB pads and end flush with the bore; two short
+# pogo pins in the peg press on them. Pogo holes below are vertical (parallel to the ring holes).
+import os, re, zipfile, json
+import numpy as np, trimesh
+from trimesh.creation import box, cylinder
+HERE = os.path.dirname(os.path.abspath(__file__))
+RING = os.path.join(HERE, '..')
+SRC = os.path.join(RING, 'Lanterns_Johns_Power_Battery_2026_H2.3mf')
+ENG = 'manifold'
+SCALE = 0.60
+
+CZ = -0.87                 # bore centre z (ring)
+BORE_R = 19.8 / 2          # US 10
+PEG_R = BORE_R - 0.25      # 0.25 mm radial slide clearance
+RING_HALF = 14.83          # ring half-length along Y (band bounds)
+Y_STOP = RING_HALF + 0.2   # where the ring's +Y end stops (front of the flat emblem)
+Y_DISC = Y_STOP + 2.4      # centre-disc front face; the flat display emblem fills the gap
+Y_TIP = -RING_HALF - 1.0   # peg tip, 1 mm past the ring
+CHARGE = [(5.0, 9.0, '+'), (8.2, 9.0, '-')]   # band coords of the ring's charge holes (+ / -)
+POGO_D, POGO_DEPTH = 1.6, 9.0                 # bore for P100-series pogo (1.36 mm barrel): FDM holes print
+                                              # ~0.1-0.2 mm small, so 1.6 -> snug; glue the barrel in
+FIN = (-7.2, 7.2, 8.0)     # key fin: x0, x1, start Y (runs to the stop) - passes through the open
+                           # palm side of the band at |y| > 6.5, so the ring can only sit face-up
+
+def load(n):
+    z = zipfile.ZipFile(SRC)
+    s = z.read(f'3D/Objects/object_{n}.model').decode()
+    v = np.array(re.findall(r'<vertex x="([-\d.e]+)" y="([-\d.e]+)" z="([-\d.e]+)"', s), float)
+    t = np.array(re.findall(r'<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"', s), int)
+    return trimesh.Trimesh(v, t, process=True)
+
+def bx(x0, x1, y0, y1, z0, z1):
+    b = box(extents=[abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)])
+    b.apply_translation([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]); return b
+
+def ycyl(r, y0, y1, x=0.0, z=CZ, sections=128):
+    c = cylinder(radius=r, height=abs(y1 - y0), sections=sections)
+    c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+    c.apply_translation([x, (y0 + y1) / 2, z]); return c
+
+def zcyl(x, y, r, z0, z1, sections=48):
+    c = cylinder(radius=r, height=abs(z1 - z0), sections=sections)
+    c.apply_translation([x, y, (z0 + z1) / 2]); return c
+
+# ---------------------------------------------------------------- lantern centre at 60 %
+center = load(55)          # 40 x 40 x 19.7, axis = its Z, front (emblem recess) at +Z
+center.apply_scale(SCALE)
+# rotate so its axis runs along -Y (front face toward the ring), centre axis on the bore axis
+center.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+cb = center.bounds
+center.apply_translation([-cb.mean(0)[0], Y_DISC - cb[0][1], CZ - cb.mean(0)[2]])
+
+# ---------------------------------------------------------------- peg + fin + emblem tip
+peg = ycyl(PEG_R, Y_TIP, Y_DISC + 1.0)
+fin = bx(FIN[0], FIN[1], FIN[2], Y_DISC + 1.0, CZ, CZ + PEG_R + 4.5)     # down through the palm opening
+emblem = load(53); iris = load(54)
+for m in (emblem, iris):
+    m.apply_scale(2 * (PEG_R - 0.3) / 33.5)                               # emblem ring fits the peg end
+    m.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))
+eb = emblem.bounds
+off = np.array([-eb.mean(0)[0], Y_TIP - eb[1][1] + 0.6, CZ - eb.mean(0)[2]])
+emblem.apply_translation(off); iris.apply_translation(off)
+dock = trimesh.boolean.union([center, peg, fin, emblem, iris], engine=ENG)
+
+# pogo bores (vertical, under each ring hole) + wire channel back through the centre
+cuts = []
+pins = []
+for x, y, pol in CHARGE:
+    z_bore = CZ - np.sqrt(BORE_R ** 2 - x ** 2)          # where the ring's hole meets the bore
+    z_peg = CZ - np.sqrt(PEG_R ** 2 - x ** 2)            # peg surface under it
+    cuts.append(zcyl(x, y, POGO_D / 2, z_peg - 0.5, z_peg + POGO_DEPTH))
+    pins.append((x, y, pol, round(z_peg - z_bore, 2)))
+cuts.append(bx(4.0, 9.5, 8.0, 10.0, CZ - 2.0, CZ + 5.5))                  # pocket joining the pogo tails
+cuts.append(ycyl(1.6, 9.0, Y_DISC + 13.0, x=6.0, z=CZ + 3.0, sections=32))  # wire channel into the lantern
+# hall-sensor pocket right behind the emblem (feels the ring's gem-04 magnet when you press the
+# worn ring to the emblem -> lantern plays the "charge" show) + its wire channel back along the peg
+HALL = (5.0, 4.5, 3.5)     # pocket x, y, z (fits an A3144-style TO-92 or a tiny SMD hall board)
+cuts.append(bx(-HALL[0] / 2, HALL[0] / 2, Y_TIP + 1.2, Y_TIP + 1.2 + HALL[1], CZ - HALL[2] / 2, CZ + HALL[2] / 2))
+cuts.append(ycyl(1.2, Y_TIP + 1.2, 9.0, x=0.0, z=CZ + 1.0, sections=24))
+dock = trimesh.boolean.difference([dock] + cuts, engine=ENG)
+
+# ---------------------------------------------------------------- fit check against the real ring
+def load_stl(p):
+    m = trimesh.load(p, force='mesh', process=True); m.merge_vertices(); return m
+band = max(load_stl(os.path.join(RING, 'lyra_band_US10.stl')).split(only_watertight=True), key=lambda m: m.volume)   # main body (texture shells are outside)
+frame = load_stl(os.path.join(RING, 'lyra_logo_frame_hollow.stl'))
+ring = trimesh.boolean.union([band, frame], engine=ENG)
+hit = trimesh.boolean.intersection([dock, ring], engine=ENG)
+hit_v = hit.volume if len(hit.faces) else 0.0
+# would the ring rotate? first angle at which the band hits the key fin. The pogo pin must stay on
+# the 1.5 mm brass pin end (r = bore 9.9 mm): allowed twist = asin(0.75 / 9.9) = ~4.3 deg
+lock_deg = None
+for deg in (1, 2, 3, 4, 5, 6):
+    hits = []
+    for s in (1, -1):
+        r2 = ring.copy(); r2.apply_transform(trimesh.transformations.rotation_matrix(np.radians(s * deg), [0, 1, 0], [0, 0, CZ]))
+        h = trimesh.boolean.intersection([dock, r2], engine=ENG); hits.append(len(h.faces) and h.volume > 0.005)
+    if all(hits): lock_deg = deg; break
+tol_deg = np.degrees(np.arcsin(0.75 / BORE_R))
+# slide-on path: the band must pass over everything at y < FIN start (fin only where the band never goes)
+print('dock watertight', dock.is_watertight, 'bounds', dock.bounds.round(1).tolist())
+print('docked ring vs dock collision volume: %.3f mm3' % hit_v)
+print('key fin stops ring twist at +-%s deg (contacts stay on the brass pins up to +-%.1f deg): %s'
+      % (lock_deg, tol_deg, 'OK' if lock_deg and lock_deg < tol_deg else 'TOO LOOSE'))
+for x, y, pol, gap in pins:
+    print(f'pogo {pol}: band x {x}, y {y}: peg surface is {gap} mm below the ring bore -> brass pin ends flush with the bore,'
+          f' pogo plunger must stick out {gap + 0.3:.2f}-{gap + 0.8:.2f} mm')
+print('brass pin lengths (bore -> PCB pad at z -14.37): ' + ', '.join(
+    f'{pol} {abs((CZ - np.sqrt(BORE_R ** 2 - x ** 2)) - (-14.37)):.2f} mm' for x, y, pol in CHARGE))
+
+dock.export(os.path.join(HERE, 'lantern_dock_center_60.stl'))   # one-piece version (kept)
+
+# ---------------------------------------------------------------- removable-peg version
+# Socket in the centre disc + plug on the peg, joined by a pre-wired 3-pin MAGNETIC pogo
+# connector (5 V / GND / hall OUT): its magnets hold the peg, its pins carry the charge and
+# the hall signal. A flat on the plug keys it so the fin always points down.
+MAG = (10.6, 5.2, 4.6)        # connector half pocket x, z, depth - adjust to the one you buy
+PLUG_R, PLUG_LEN, FLAT = 6.0, 6.0, 4.6      # plug radius / length; flat cut at z = CZ + FLAT
+SOCK_CLR = 0.25                             # plug-in-socket slide clearance (0.15 binds on FDM PLA)
+# split plane = the centre-disc face (Y_DISC): everything in front is the peg part
+peg_part = trimesh.boolean.intersection([dock, bx(-30, 30, Y_TIP - 5, Y_DISC, -30, 30)], engine=ENG)
+plug = trimesh.boolean.difference([ycyl(PLUG_R, Y_DISC, Y_DISC + PLUG_LEN), bx(-10, 10, Y_DISC - 1, Y_DISC + PLUG_LEN + 1, CZ + FLAT, CZ + 10)], engine=ENG)
+peg_part = trimesh.boolean.union([peg_part, plug], engine=ENG)
+peg_cuts = [bx(-MAG[0] / 2, MAG[0] / 2, Y_DISC + PLUG_LEN - MAG[2], Y_DISC + PLUG_LEN + 1, CZ - MAG[1] / 2, CZ + MAG[1] / 2),
+            ycyl(1.4, 9.0, Y_DISC + PLUG_LEN - MAG[2] + 0.5, x=0.0, z=CZ, sections=24)]   # wires: pogo/hall pocket -> connector
+peg_part = trimesh.boolean.difference([peg_part] + peg_cuts, engine=ENG)
+center_part = trimesh.boolean.intersection([dock, bx(-30, 30, Y_DISC, Y_DISC + 40, -30, 30)], engine=ENG)
+# DISPLAY PLUG: the flat lantern emblem (original emblem ring at 60 %) on a keyed plug. It goes in
+# the socket whenever the charging peg is out, so the lantern shows its emblem instead of a hole.
+# (It can't be part of the centre: it would sit exactly where the plugged-in peg goes.)
+flat = load(53); flat.apply_scale(SCALE)
+flat.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))
+fb = flat.bounds
+flat.apply_scale([1, (Y_DISC - (Y_STOP + 0.1)) / (fb[1][1] - fb[0][1]), 1]); fb = flat.bounds   # fill stop -> disc
+flat.apply_translation([-fb.mean(0)[0], Y_STOP + 0.1 - fb[0][1], CZ - fb.mean(0)[2]])
+DISP_CLR = 0.12                             # snug push fit (no magnet on this one): plug is 0.13 fatter than the peg's
+disp_plug = trimesh.boolean.difference([ycyl(PLUG_R + SOCK_CLR - DISP_CLR, Y_DISC - 0.5, Y_DISC + PLUG_LEN - 0.5),
+                                        bx(-10, 10, Y_DISC - 1, Y_DISC + PLUG_LEN + 1, CZ + FLAT + SOCK_CLR - DISP_CLR, CZ + 10)], engine=ENG)
+display = trimesh.boolean.union([flat, disp_plug], engine=ENG)
+sock_cuts = [trimesh.boolean.difference([ycyl(PLUG_R + SOCK_CLR, Y_STOP - 3, Y_DISC + PLUG_LEN + 0.3),
+                                         bx(-10, 10, Y_STOP - 4, Y_DISC + PLUG_LEN + 1, CZ + FLAT + SOCK_CLR, CZ + 10)], engine=ENG),
+             bx(-MAG[0] / 2, MAG[0] / 2, Y_DISC + PLUG_LEN, Y_DISC + PLUG_LEN + MAG[2], CZ - MAG[1] / 2, CZ + MAG[1] / 2),
+             ycyl(1.6, Y_DISC + PLUG_LEN + MAG[2] - 0.5, Y_DISC + 14.0, x=0.0, z=CZ, sections=24),
+             ycyl(PEG_R + 0.2, Y_STOP - 1, Y_DISC, sections=128),                       # room for the peg
+             bx(FIN[0] - 0.2, FIN[1] + 0.2, Y_STOP - 1, Y_DISC, CZ, CZ + PEG_R + 4.7)]     # and its fin
+center_part = trimesh.boolean.difference([center_part] + sock_cuts, engine=ENG)
+def clean(m):                              # drop boolean slivers (< 1 mm3) so each STL is one printable solid
+    parts = [b for b in m.split(only_watertight=False) if abs(b.volume) > 1.0]
+    return trimesh.util.concatenate(parts) if len(parts) > 1 else parts[0]
+peg_part, center_part, display = clean(peg_part), clean(center_part), clean(display)
+peg_part.export(os.path.join(HERE, 'lantern_peg_removable.stl'))
+center_part.export(os.path.join(HERE, 'lantern_center_socket_60.stl'))
+display.export(os.path.join(HERE, 'lantern_display_plug.stl'))
+def print_pose(m, ax, ang, name):          # orientations picked with print_check.py (least mid-air area)
+    p = m.copy(); p.apply_transform(trimesh.transformations.rotation_matrix(ang, ax)); p.apply_translation(-p.bounds[0] * [0, 0, 1])
+    p.export(os.path.join(HERE, name))
+print_pose(peg_part, [1, 0, 0], np.pi, 'lantern_peg_removable_PRINT.stl')
+print_pose(center_part, [1, 0, 0], -np.pi / 2, 'lantern_center_socket_60_PRINT.stl')
+print_pose(display, [1, 0, 0], -np.pi / 2, 'lantern_display_plug_PRINT.stl')   # emblem face on the bed, plug up
+hp = trimesh.boolean.intersection([peg_part, ring], engine=ENG); hc = trimesh.boolean.intersection([center_part, ring], engine=ENG)
+hpc = trimesh.boolean.intersection([peg_part, center_part], engine=ENG)
+hdc = trimesh.boolean.intersection([display, center_part], engine=ENG)
+print('removable peg: watertight', peg_part.is_watertight, ' centre socket: watertight', center_part.is_watertight)
+print('  ring vs peg %.3f mm3, ring vs centre %.3f mm3, peg vs centre (plugged in) %.3f mm3'
+      % (hp.volume if len(hp.faces) else 0, hc.volume if len(hc.faces) else 0, hpc.volume if len(hpc.faces) else 0))
+print('  display plug: watertight', display.is_watertight, 'bodies', len(display.split(only_watertight=False)),
+      '| vs centre (plugged in) %.3f mm3' % (hdc.volume if len(hdc.faces) else 0))
+for nm, m in (('peg', peg_part), ('centre', center_part), ('display', display)):
+    bodies = sorted([abs(b.volume) for b in m.split(only_watertight=False)], reverse=True)
+    print('  %s bodies (mm3): %s' % (nm, [round(v, 2) for v in bodies[:4]]))
+# the rest of the lantern, scaled (printed as the designer intended)
+for n, name in ((48, 'body_hollow'), (50, 'top'), (51, 'handle'), (60, 'base'), (64, 'center_rings')):
+    m = load(n); m.apply_scale(SCALE); m.export(os.path.join(HERE, f'lantern_{name}_60.stl'))
+print('exported lantern parts at 60 %')
+
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+fig, ax = plt.subplots(1, 2, figsize=(14, 6))
+for a, (n, o, idx, t) in zip(ax, [((1, 0, 0), (0, 0, 0), (1, 2), 'side (x=0): lantern at right, ring face up = -z'),
+                                   ((0, 1, 0), (0, 9.0, 0), (0, 2), 'across the peg at the charge holes (y=9)')]):
+    for m, c in ((dock, 'g'), (band, 'k'), (frame, 'b')):
+        s = m.section(plane_origin=o, plane_normal=n)
+        if s is not None:
+            for e in s.discrete: a.plot(e[:, idx[0]], e[:, idx[1]], c + '-', lw=.8)
+    a.invert_yaxis(); a.set_aspect('equal'); a.grid(alpha=.3); a.set_title(t)
+plt.tight_layout(); plt.savefig(os.path.join(HERE, 'dock_fit.png'), dpi=90)

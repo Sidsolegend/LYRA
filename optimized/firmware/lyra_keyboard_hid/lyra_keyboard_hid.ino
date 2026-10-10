@@ -1,7 +1,7 @@
 // =============================================================================
 // LYRA - GENERAL KEYBOARD-HID BUILD (optimized)   output stage: full BLE keyboard
 // =============================================================================
-// ROADMAP #11 (NOTES.md app/§8): the daily build is a MEDIA-only HID, so the
+// ROADMAP #11 (app notes §8): the daily build is a MEDIA-only HID, so the
 // app's Presentation / Reading modes could never reach the device. This sketch
 // is the firmware half of that fix: it emits NON-media keycodes (arrows, Page
 // Up/Down, Escape, 'b') as well as media keys, and carries a runtime MODE plus
@@ -36,6 +36,7 @@
 #include "../lib/lyra_features.h"
 #include "../lib/lyra_classifier.h"
 #include "../lib/lyra_system.h"
+#include "../lib/lyra_led.h"        // glow on every recognised gesture
 
 using namespace lyra;
 
@@ -151,6 +152,7 @@ void act(Gesture g, bool flickRight, bool twistCW) {
     if (flickPending && (now - flickPendingMs) <= DOUBLE_FLICK_MS) {
       flickPending = false;
       armed = !armed;
+      ledArmed(armed);
       Serial.println(armed ? "*** ARMED ***" : "*** DISARMED ***");
     } else {
       flickPending = true; flickPendingMs = now; pendingFlickRight = flickRight;
@@ -187,6 +189,7 @@ void persistRemap() { prefs.begin(LYRA_NVS_NS, false); prefs.putBool("remap", tw
 void analyzeAndAct() {
   Features f = extractFeatures(accelBuf, gxBuf, gyBuf, gzBuf, s1.minGyroFloor, lastDt);
   Gesture g = classifyHybrid(f, s1, tree);
+  if (g != G_NONE) ledGesture();
   bool flickRight = (f.peakGYSigned > 0);
   bool twistCW    = (f.peakGZSigned > 0);
 
@@ -198,6 +201,7 @@ void analyzeAndAct() {
     float feat[NUM_FEATURES]; featuresToVec(f, feat);
     int m = matchCustom(customGestures, customCount, feat);
     if (m >= 0) {
+      ledGesture();
       // custom-gesture actions stay media (same 1-char action codes as the app)
       switch (customGestures[m].action) {
         case 'N': sendMedia(KEY_MEDIA_NEXT_TRACK, customGestures[m].name); break;
@@ -218,6 +222,7 @@ void setup() {
   Serial.begin(115200);
   Serial.setTimeout(50);
   systemBoot();
+  ledInit();                          // gesture-feedback LED
   mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
 
   Serial.println("# Calibrating gyro zero -- hold the device STILL...");
@@ -238,6 +243,7 @@ void setup() {
 // =============================================================================
 void loop() {
   wdtFeed();
+  ledService();                       // advance the gesture glow (non-blocking)
 
   while (Serial.available()) {
     String s = Serial.readStringUntil('\n'); s.trim();

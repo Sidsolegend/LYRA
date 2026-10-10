@@ -30,6 +30,7 @@
 #include "../lib/lyra_features.h"
 #include "../lib/lyra_classifier.h"
 #include "../lib/lyra_system.h"     // change #8: wdt + reset forensics + I2C recovery
+#include "../lib/lyra_led.h"        // glow on every recognised gesture
 
 using namespace lyra;
 
@@ -103,6 +104,7 @@ void act(Gesture g, bool flickRight, bool twistCW) {
     if (flickPending && (now - flickPendingMs) <= DOUBLE_FLICK_MS) {
       flickPending = false;
       armed = !armed;
+      ledArmed(armed);
       notifyLine(armed ? "ARMED" : "DISARMED");
       Serial.println(armed ? "*** ARMED ***" : "*** DISARMED ***");
     } else {
@@ -128,6 +130,7 @@ void servicePendingFlick() {
 void analyzeAndAct() {
   Features f = extractFeatures(accelBuf, gxBuf, gyBuf, gzBuf, s1.minGyroFloor, lastDt);
   Gesture g = classifyHybrid(f, s1, tree);
+  if (g != G_NONE) ledGesture();
 
   bool flickRight = (f.peakGYSigned > 0);
   bool twistCW    = (f.peakGZSigned > 0);
@@ -142,6 +145,7 @@ void analyzeAndAct() {
     float feat[NUM_FEATURES]; featuresToVec(f, feat);
     int m = matchCustom(customGestures, customCount, feat);
     if (m >= 0) {
+      ledGesture();
       char ev[32];
       snprintf(ev, sizeof(ev), "CUSTOM,%s", customGestures[m].name);   // change #3
       notifyLine(ev);
@@ -157,6 +161,7 @@ void setup() {
   Serial.setTimeout(50);
 
   systemBoot();                       // change #8: reset forensics + power opts
+  ledInit();                          // gesture-feedback LED
 
   // change #4: shared cold-boot bus recovery + retry (original had none).
   mpuBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
@@ -190,6 +195,7 @@ void setup() {
 // =============================================================================
 void loop() {
   wdtFeed();                          // change #8
+  ledService();                       // advance the gesture glow (non-blocking)
 
   while (Serial.available()) {
     String s = Serial.readStringUntil('\n'); s.trim();   // cold-path config only

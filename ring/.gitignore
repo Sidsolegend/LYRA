@@ -1,0 +1,15 @@
+# Third-party lantern model (PropCulture3D, Standard Digital File License: personal use only,
+# modified files may not be shared) and everything derived from it. Regenerate locally with
+# lantern/build_dock.py from the .3mf.
+*.3mf
+lantern/*.stl
+lantern/*.png
+# downloaded tool (Freerouting 2.5.0 jar, ~62 MB): get it from github.com/freerouting/freerouting
+kicad/tools/
+# KiCad / router scratch
+kicad/*.kicad_prl
+kicad/*.lck
+kicad/*-backups/
+kicad/fp-info-cache
+kicad/*.dsn
+kicad/*.ses
