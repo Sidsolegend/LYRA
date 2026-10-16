@@ -13,3 +13,32 @@ kicad/*-backups/
 kicad/fp-info-cache
 kicad/*.dsn
 kicad/*.ses
+# third-party HBO ring model (Yosh Studios, Standard Digital File License: personal use only, modified files may not be shared)
+hbo/
+# migrate/: outputs derived from the HBO ring model (personal-use licence) stay local
+migrate/out/
+# migrate/kicad router / DRC scratch
+migrate/kicad/*.dsn
+migrate/kicad/*.ses
+migrate/kicad/drc*.json
+migrate/kicad/*.kicad_prl
+migrate/kicad/lyra_ring_*.kicad_pcb
+v1/
+v15/out/
+v15/print_*/
+lantern/v15/
+.venv/
+v15/kicad_attempts/
+# downloaded Green Lantern ring model (personal-use licence)
+Green+Ring+3D+Printer+STL+File/
+# v15/kicad router / DRC / scoring scratch (place.json and slot_pieces.json are inputs, so they stay)
+v15/kicad/*.json
+!v15/kicad/place.json
+!v15/kicad/slot_pieces.json
+v15/kicad/*.log
+v15/kicad/*.out
+v15/kicad/*.kicad_prl
+v15/kicad/*.dsn
+v15/kicad/*.ses
+v15/kicad/*.glb
+v15/kicad/b4.png

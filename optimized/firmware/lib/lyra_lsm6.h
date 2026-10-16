@@ -1,7 +1,9 @@
 // =============================================================================
-// lyra_lsm6.h  -  LSM6DS3TR-C driver for the LYRA ring (replaces the MPU-6050)
+// lyra_lsm6.h  -  LSM6DS3TR-C / LSM6DSV driver for the LYRA ring (replaces the MPU-6050)
 // =============================================================================
-// The ring PCB carries an ST LSM6DS3TR-C (I2C 0x6A, SA0 = GND). This driver keeps
+// v1 ring PCB: ST LSM6DS3TR-C (WHO_AM_I 6Ah). v1.5 ring PCB: ST LSM6DSV (WHO_AM_I 70h, JLC
+// Economic-PCBA friendly). Same LGA-14 pins, same I2C address 0x6A (SA0 = GND), same output
+// registers (22h gyro, 28h accel); the chip is detected at start-up and configured to match. This driver keeps
 // the classifier's world identical to the MPU-6050 builds:
 //   - same full scales: +/-4 g and +/-2000 dps  (CTRL1_XL = 0x48, CTRL2_G = 0x4C)
 //   - samples returned in g and dps, so extractFeatures()/classifyHybrid() are untouched
@@ -22,6 +24,15 @@
 //   WAKE_UP_THS 5Bh SINGLE_DOUBLE_TAP bit7
 //   MD1_CFG  5Eh  INT1_DOUBLE_TAP bit3
 //   TAP_SRC  1Ch  DOUBLE_TAP bit4, SINGLE_TAP bit5, TAP_IA bit6 (read clears)
+// LSM6DSV (DS13476; same layout as the LSM6DSV16X family) differs in the control / tap registers:
+//   CTRL1 10h  OP_MODE_XL[6:4] ODR_XL[3:0]   (000 = high-perf, 0110 = 120 Hz; 100 = low-power 1)
+//   CTRL2 11h  OP_MODE_G[6:4]  ODR_G[3:0]    (0000 = gyro off)
+//   CTRL6 15h  FS_G[3:0]  (0100 = 2000 dps, 70 mdps/LSb)     CTRL8 17h  FS_XL[1:0] (01 = +/-4 g)
+//   FUNCTIONS_ENABLE 50h INTERRUPTS_ENABLE bit7
+//   TAP_CFG0 56h TAP_X/Y/Z_EN bits3..1, LIR bit0   TAP_CFG1/2 57h/58h, TAP_THS_6D 59h: TAP_THS_X/Y/Z[4:0]
+//   TAP_DUR 5Ah DUR[7:4] QUIET[3:2] SHOCK[1:0]     WAKE_UP_THS 5Bh SINGLE_DOUBLE_TAP bit7
+//   MD1_CFG 5Eh INT1_DOUBLE_TAP bit3               TAP_SRC 46h (DOUBLE_TAP bit4), WAKE_UP_SRC 45h
+// FIRST FLASH ON A v1.5 BOARD: check the "# LSM6DSV" line on serial and that a knock wakes the ring.
 // =============================================================================
 #pragma once
 #include <Arduino.h>
@@ -30,7 +41,9 @@
 namespace lyra {
 
 static constexpr uint8_t LSM_ADDR      = 0x6A;
-static constexpr uint8_t LSM_WHO_AM_I  = 0x6A;      // value of reg 0Fh
+static constexpr uint8_t LSM_WHO_AM_I  = 0x6A;      // value of reg 0Fh: LSM6DS3TR-C (v1 board)
+static constexpr uint8_t LSM_WHO_AM_I_DSV = 0x70;   // LSM6DSV (v1.5 board)
+static bool lsmIsDSV = false;                       // set by lsmBringUp()
 static constexpr float   LSM_ACCEL_LSB_PER_G   = 1000.0f / 0.122f;  // +/-4 g: 0.122 mg/LSb
 static constexpr float   LSM_GYRO_LSB_PER_DPS  = 1000.0f / 70.0f;   // 2000 dps: 70 mdps/LSb
 
@@ -55,7 +68,25 @@ inline uint8_t lsmReg(uint8_t reg) { uint8_t v = 0; lsmRead(reg, 1, &v); return 
 
 // Normal running mode: 104 Hz accel + gyro, same full scales as the MPU builds,
 // double-tap ("knock") detection on INT1.
+inline void lsmConfigureRunDSV() {
+  lsmWrite(0x12, 0x44);   // CTRL3: BDU + IF_INC
+  lsmWrite(0x15, 0x04);   // CTRL6: FS_G 2000 dps
+  lsmWrite(0x17, 0x01);   // CTRL8: FS_XL +/-4 g
+  lsmWrite(0x10, 0x06);   // CTRL1: accel high-performance, 120 Hz
+  lsmWrite(0x11, 0x06);   // CTRL2: gyro high-performance, 120 Hz
+  // knock = double tap, same thresholds / timing as the DS3 build (1.25 g; 120 Hz is close to 104 Hz)
+  lsmWrite(0x56, 0x0F);   // TAP_CFG0: tap X/Y/Z, latched
+  lsmWrite(0x57, 0x0A);   // TAP_CFG1: TAP_THS_X = 10 x 4g/32
+  lsmWrite(0x58, 0x0A);   // TAP_CFG2: TAP_THS_Y
+  lsmWrite(0x59, 0x0A);   // TAP_THS_6D: TAP_THS_Z
+  lsmWrite(0x5A, 0x26);   // TAP_DUR: DUR=2 QUIET=1 SHOCK=2
+  lsmWrite(0x5B, 0x80);   // WAKE_UP_THS: single + double tap
+  lsmWrite(0x50, 0x80);   // FUNCTIONS_ENABLE: INTERRUPTS_ENABLE
+  lsmWrite(0x5E, 0x08);   // MD1_CFG: double tap -> INT1
+}
+
 inline void lsmConfigureRun() {
+  if (lsmIsDSV) { lsmConfigureRunDSV(); return; }
   lsmWrite(0x12, 0x44);   // CTRL3_C: BDU + IF_INC
   lsmWrite(0x15, 0x00);   // CTRL6_C: accel high-performance
   lsmWrite(0x10, 0x48);   // CTRL1_XL: 104 Hz, +/-4 g
@@ -71,6 +102,13 @@ inline void lsmConfigureRun() {
 // Deep-sleep mode: gyro off, accel low-power 104 Hz, knock detection still on INT1
 // (that's what wakes the ESP32 from deep sleep / the battery reserve).
 inline void lsmConfigureSleep() {
+  if (lsmIsDSV) {
+    lsmWrite(0x11, 0x00);   // CTRL2: gyro off
+    lsmWrite(0x10, 0x46);   // CTRL1: accel low-power mode 1, 120 Hz, knock detection stays on
+    lsmReg(0x46);           // clear any latched tap (TAP_SRC)
+    lsmReg(0x45);           // + WAKE_UP_SRC
+    return;
+  }
   lsmWrite(0x11, 0x00);   // CTRL2_G: gyro power-down
   lsmWrite(0x15, 0x10);   // CTRL6_C: XL_HM_MODE = 1 (low-power/normal ODRs)
   lsmWrite(0x10, 0x48);   // CTRL1_XL: 104 Hz normal mode, +/-4 g
@@ -82,8 +120,12 @@ inline bool lsmBringUp(int sda, int scl, int attempts = 10) {
   Wire.begin(sda, scl); Wire.setClock(400000);
   for (int i = 0; i < attempts; i++) {
     uint8_t who = lsmReg(0x0F);
-    if (who == LSM_WHO_AM_I) { lsmConfigureRun(); return true; }
-    Serial.print("# LSM6 WHO_AM_I="); Serial.print(who, HEX); Serial.println(" (want 6A), retry");
+    if (who == LSM_WHO_AM_I || who == LSM_WHO_AM_I_DSV) {
+      lsmIsDSV = (who == LSM_WHO_AM_I_DSV);
+      Serial.println(lsmIsDSV ? "# LSM6DSV found (v1.5 board)" : "# LSM6DS3TR-C found (v1 board)");
+      lsmConfigureRun(); return true;
+    }
+    Serial.print("# LSM6 WHO_AM_I="); Serial.print(who, HEX); Serial.println(" (want 6A or 70), retry");
     delay(100);
   }
   return false;
@@ -107,7 +149,7 @@ inline bool lsmReadSample(LsmSample& s) {
 }
 
 // Returns true once per detected knock (double tap); reading TAP_SRC clears the latch.
-inline bool lsmKnocked() { return (lsmReg(0x1C) & 0x10) != 0; }
+inline bool lsmKnocked() { return (lsmReg(lsmIsDSV ? 0x46 : 0x1C) & 0x10) != 0; }
 
 // Gyro zero with motion-reject (same idea as calibrateGyroBiasStable for the MPU).
 template <typename Bias>

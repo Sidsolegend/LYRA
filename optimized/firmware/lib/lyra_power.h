@@ -2,7 +2,8 @@
 // lyra_power.h  -  Ring battery, charging, reserve and deep sleep
 // =============================================================================
 // Hardware (ring schematic): VBAT -> 1M/1M divider -> GPIO4 (ADC1_CH4, 100 nF), TP4054
-// ~CHRG (open drain, LOW while charging) -> GPIO20 with a 10k pull-up (R31). After a charge
+// ~CHRG (open drain, LOW while charging) -> GPIO20 with a 10k pull-up (R31). v1.5 board: ~CHRG is on
+// GPIO1 instead (powerSetBoardV15(), called once the LSM6DSV says it's a v1.5 board). After a charge
 // ends the TP4054 keeps a weak 8-35 uA pull-down on CHRG: the 45k internal pull-up alone would
 // leave the pin between VIL and VIH, so the external 10k is what makes "done" read HIGH.
 // Wake sources in deep sleep: TOUCH_L (GPIO0), TOUCH_R (GPIO1), IMU INT1 / knock (GPIO3)
@@ -47,9 +48,16 @@ static Battery batt;
 // timer wake on the dock still see the charging -> done edge and report FULL)
 RTC_DATA_ATTR static bool rtcWasCharging = false;
 
+static uint8_t chrgPin = LYRA_PIN_CHRG;      // 20 on v1, 1 on v1.5
+
 inline void powerPinsInit() {
-  pinMode(LYRA_PIN_CHRG, INPUT_PULLUP);
+  pinMode(chrgPin, INPUT_PULLUP);
   analogReadResolution(12);
+}
+inline void powerSetBoardV15(bool v15) {
+  if (!v15) return;
+  pinMode(LYRA_PIN_CHRG, INPUT);               // GPIO20 is unconnected on v1.5
+  chrgPin = 1; pinMode(chrgPin, INPUT_PULLUP);
 }
 
 // Call ~once a second. Sets batt.justFull for one call when a charge cycle ends.
@@ -59,7 +67,7 @@ inline void batteryUpdate() {
   int mv = (int)(sum / 8) * 2;                       // 1M/1M divider
   batt.mv = batt.mv ? (batt.mv * 3 + mv) / 4 : mv;   // light smoothing
   batt.pct = lipoPercent(batt.mv);
-  bool ch = digitalRead(LYRA_PIN_CHRG) == LOW;
+  bool ch = digitalRead(chrgPin) == LOW;
   static bool first = true;
   bool prev = first ? rtcWasCharging : batt.charging; first = false;
   batt.justFull = prev && !ch && batt.mv > 4100;
@@ -83,8 +91,9 @@ inline WakeReason wakeReason() {
 // says why). ~tens of uA total: ESP32-C3 deep sleep + TTP223 x2 (3.5 uA each) + LSM6
 // low-power accel + divider (2 uA) + LDO (1 uA).
 // timerUs > 0 also wakes after that long (dock mode: check in with the lantern, sleep again).
-inline void deepSleepUntilTouchOrKnock(uint64_t timerUs = 0) {
-  uint64_t mask = (1ULL << 0) | (1ULL << 1) | (1ULL << LYRA_PIN_IMU_INT);
+inline void deepSleepUntilTouchOrKnock(uint64_t timerUs = 0, bool singlePad = false) {
+  // v1.5 (one touch pad): GPIO1 is the charger status line there, never a wake source
+  uint64_t mask = (1ULL << 0) | (singlePad ? 0 : (1ULL << 1)) | (1ULL << LYRA_PIN_IMU_INT);
   esp_deep_sleep_enable_gpio_wakeup(mask, ESP_GPIO_WAKEUP_GPIO_HIGH);
   if (timerUs) esp_sleep_enable_timer_wakeup(timerUs);
   Serial.flush();

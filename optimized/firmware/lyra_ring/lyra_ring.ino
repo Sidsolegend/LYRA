@@ -144,7 +144,7 @@ void goToSleep(uint64_t timerUs = 0) {
   ledBreathe(false); ledWriteRaw(0); hapticWrite(0);
   NimBLEDevice::deinit(true);
   lsmConfigureSleep();
-  deepSleepUntilTouchOrKnock(timerUs);             // never returns (wake = reboot)
+  deepSleepUntilTouchOrKnock(timerUs, touchSinglePad);   // never returns (wake = reboot)
 }
 
 // knock: show + report the battery (the "Ring at N% charge" moment)
@@ -228,9 +228,11 @@ void setup() {
   systemBoot();
   ledInit(); hapticInit(); touchInit(); powerPinsInit();
   WakeReason wr = wakeReason();
-  batteryUpdate();
 
-  if (!lsmBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL)) Serial.println("# LSM6DS3TR-C not found - check I2C");
+  if (!lsmBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL)) Serial.println("# LSM6 IMU not found - check I2C");
+  touchSetSinglePad(lsmIsDSV);                     // v1.5 board (LSM6DSV) has one touch pad, no swipe
+  powerSetBoardV15(lsmIsDSV);                      // ...and its charger status on GPIO1
+  batteryUpdate();                                 // after the board check: v1 / v1.5 use different charger pins
   lsmKnocked();                                    // clear the latched knock that woke us
 
   // dock check-in (timer wake while charging): report to the lantern, then straight back to sleep

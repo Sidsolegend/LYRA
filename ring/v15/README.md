@@ -1,0 +1,102 @@
+# LYRA ring v1.5 - HBO face (v2 size), one board, 4 hand-soldered parts
+
+**Status: board done and order-ready** (2026-10-16). DRC: 0 unconnected, 0 copper errors, schematic matches.
+3D fit check against the ring: PASS.
+
+HBO "Lanterns" face 22.6 x 21.2 mm, US 10 bore, one 19.7 x 19.3 mm **4-layer 1.0 mm** board right under the
+face, battery hidden under the board (layout A).
+
+| | v1.5 | v1 |
+|---|---|---|
+| overall | 23.9 x 21.2 x 29.2 mm | 26.4 x 29.7 x 29.6 mm |
+| face above the finger | 7.9 mm | 7.7 mm |
+| under the palm | 1.4 mm | 2.0 mm |
+
+## Order (JLCPCB, ~$58 total)
+Upload the files from `kicad/jlc/`:
+
+1. Gerbers: `lyra_ring_v15_gerbers.zip`
+2. BOM: `lyra_ring_v15_bom_jlc.csv`
+3. CPL: `lyra_ring_v15_cpl_jlc.csv`
+
+| Section | Settings |
+|---|---|
+| PCB | 4 layers, **1.0 mm**, green, **LeadFree HASL**, min via hole **0.3 mm** (the free size; the board only uses 0.3 mm drills), 4-wire Kelvin test **No**, material / via plating on the $0 defaults, qty 5 |
+| Assembly | **Economic**, **top side only**, qty 2, confirm parts placement: Yes |
+
+- Economic needs 4 layers max and at least 1.0 mm on 4 layers.
+- Before paying, check the placement preview: the LED and diode polarity, and the pin-1 dots.
+
+The 4 bottom parts you solder (`kicad/jlc/hand_parts_lcsc.csv`) and the motor come from LCSC, in the same
+checkout. See `PARTS_TO_BUY.md`.
+
+## What changed from v1's circuit (all for space / cost on this small board)
+- **One touch pad** (22.5 mm², 6 mm wide, over the lens): tap / double / long. Swipe was dropped, so U4 is gone.
+- **Motion sensor: LSM6DSV** (C41785564). The LSM6DS3TR-C is "Standard only" at JLC.
+  - Same pins.
+  - The firmware detects which chip it has.
+- **Regulator: TPS7A2033PDQNR** (C2871641): it's in stock.
+- **Removed:**
+  - FB1: VDD3P3 is fed straight from 3V3.
+  - C9: one 22 µF cap is enough.
+  - R4: GPIO9 has an internal pull-up.
+- **Charger status (CHRG_N) on GPIO1**, which the one-pad touch freed. The firmware switches pins by itself.
+- **Crystal pads swapped** (XTAL_P on pad 3, XTAL_N on pad 1). A crystal has no polarity; the swap stops its
+  two traces crossing.
+- **Q1 (motor FET)** is placed by JLC on top. It's a basic part, with no extra fee.
+- **Touch keep-out:**
+  - no copper pour under the pad on any layer;
+  - no tracks or vias on In1 / In2;
+  - on B.Cu, one 0.6 mm slot (x 1.95..2.55), where only CHRG_N (a DC status line) runs, 1 mm below the pad.
+
+## Board files (kicad/)
+- `lyra_ring.kicad_pcb` is the finished board, also saved as `lyra_ring_FINAL.kicad_pcb`.
+- **It is hand-finished.** The generator scripts (`gen_sch.py` -> `legalize.py` -> `gen_pcb.py` -> `route.py` ->
+  `finish_v2.sh` -> `fast_ripup.sh`) make the placement and most of the routing. The rest was done with
+  `crystal_fix.py`, `transplant.py`, `hand_edit.py` and `touch_slot.py`, so re-running the generator
+  does **not** reproduce this board. Edit the .kicad_pcb in KiCad instead.
+- `export_jlc.sh` rebuilds `jlc/`. It refuses to export unless DRC is clean.
+- `check_board_3d.py` (in this folder) is the 3D fit check:
+  1. `kicad-cli pcb export glb --subst-models -o kicad/board.glb kicad/lyra_ring.kicad_pcb`
+  2. `python check_board_3d.py kicad/board.glb`
+- `kicad_attempts/` (git-ignored) holds every routing attempt and its boards.
+
+### The 4 bottom parts you solder
+| Ref | Part | LCSC | Package |
+|---|---|---|---|
+| U5 | TP4054 charger | C32574 | SOT-23-5 |
+| D2 | B5819WS diode | C64886 | SOD-323 |
+| C30 | 1 µF | C28323 | 0805 |
+| C31 | 10 µF | C15850 | 0805 |
+
+All 4 sit on the strips round the battery (none under it). The ring leaves 1.7 mm under the board, and the
+tallest of them stands 1.64 mm (from the 3D check).
+
+### Wired pads (bottom side)
+- **B+ / B−** to the battery: 301012, turned 90°.
+- **M+ / M−** to the motor: LCM04084521-B1 (LCSC C2992359). Only about 60 are in stock.
+- **+ / −** charge pads: these meet the dock's pogo pins through **2.0 mm brass rods** in the ring.
+
+## Print (print_A/, PLA, 0.2 mm layers)
+| File | Notes |
+|---|---|
+| t1_profile_slice_wearable | **print first**: 5 mm slice through the middle; wear it to feel above / below the finger |
+| 1_band_PRINT | finger hole vertical; tree supports everywhere + brim |
+| 2_face_plate_PRINT | face down, no supports |
+| 3_diffuser_PRINT | white/natural, plug down |
+| 4_gems_PRINT, 5_lens_PRINT | translucent green, flat side down |
+| t2_board_dummy_tallest_parts | 1.0 mm board + 1.54 mm tallest-part envelope |
+| t3_battery_dummy_301012, t4_motor_dummy | stand-ins |
+
+There's 3.3 mm of plastic over the touch pad (diffuser + lens). Test the v1 `b1` touch coupon (3.3 mm) with a
+TTP223 module first.
+
+## Lantern dock
+Use `../lantern/v15/` (`RING=v15 python build_dock.py`).
+- Charge pins at x ±3.4, y 7.7.
+- Two lugs stop the ring twisting (±5°; the 2 mm rods allow ±5.8°).
+- Zero collisions.
+
+## Rebuild the ring
+1. `VARIANT=A python3 build_ring.py`
+2. `python3 make_print.py`

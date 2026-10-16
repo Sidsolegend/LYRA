@@ -1,0 +1,10 @@
+(footprint "BarePad_0.7x1.1"
+	(version 20240108)
+	(generator "lyra")
+	(layer "F.Cu")
+	(descr "Bare rounded-rect contact pad 0.7 x 1.1 mm (flex tail pressure contact; ENIG)")
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(property "Reference" "TP**" (at 0 -1 0) (layer "F.Fab") (hide yes) (effects (font (size 0.5 0.5) (thickness 0.08))))
+	(property "Value" "BarePad_0.7x1.1" (at 0 1 0) (layer "F.Fab") (hide yes) (effects (font (size 0.5 0.5) (thickness 0.08))))
+	(pad "1" smd roundrect (at 0 0) (size 0.7 1.1) (layers "F.Cu" "F.Mask") (roundrect_rratio 0.2))
+)

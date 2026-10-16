@@ -1,0 +1,59 @@
+(footprint "BarePad_D1.5"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "TP_MP"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "ea2b7f89-96a2-491f-af3e-044347990ccc")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "VBAT"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "de0ea934-bc62-458f-ae5f-f93ca2a77238")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "01eca755-9cf5-4e14-a3c9-3ac5b55e036e")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c0400e1a-0482-4cfe-8c9b-6ec6906b08b0")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(pad "1" smd circle
+		(at 0 0)
+		(size 1.5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "1a9c0ed2-4090-4c4b-ae97-e5fa28b40913")
+	)
+	(embedded_fonts no)
+)

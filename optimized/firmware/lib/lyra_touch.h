@@ -8,6 +8,9 @@
 //   LONG_L / LONG_R       held >= 700 ms (fires once while still held)
 //   SWIPE_LR / SWIPE_RL   one pad then the other within 250 ms (thumb sliding across)
 // plus touchHeld() for hold-to-gesture ("clutch") mode.
+// v1.5 ring: ONE pad over the lens (one TTP223 on GPIO0; GPIO1 carries the charger status there). Call
+// touchSetSinglePad(true) (the ring sketch does it when it finds the v1.5 board's LSM6DSV): the R line
+// is ignored, so taps / doubles / longs come out as the _L events and there is no swipe.
 // TTP223 note: a single touch longer than ~6 s auto-releases (chip recalibration), so
 // the clutch is meant for a gesture, not a permanent hold.
 // Non-blocking: call touchService() every loop pass; it returns at most one event.
@@ -50,8 +53,13 @@ struct Pad {
   uint8_t taps = 0;                        // completed short taps waiting for a possible double
 };
 static Pad padL{LYRA_PIN_TOUCH_L}, padR{LYRA_PIN_TOUCH_R};
+static bool touchSinglePad = false;             // v1.5 board: only the L pad exists
 
 inline void touchInit() { pinMode(LYRA_PIN_TOUCH_L, INPUT); pinMode(LYRA_PIN_TOUCH_R, INPUT); }
+inline void touchSetSinglePad(bool on) {
+  touchSinglePad = on;
+  if (on) { padR.state = padR.raw = false; }   // pin left to powerSetBoardV15() (charger status)
+}
 inline bool touchHeld() { return padL.state || padR.state; }
 
 // debounced edge: returns +1 press, -1 release, 0 nothing
@@ -64,7 +72,7 @@ inline int padEdge(Pad& p, uint32_t now) {
 
 inline TouchEvent touchService() {
   uint32_t now = millis();
-  int eL = padEdge(padL, now), eR = padEdge(padR, now);
+  int eL = padEdge(padL, now), eR = touchSinglePad ? 0 : padEdge(padR, now);
   if (eL == 1) { padL.downAt = now; padL.longFired = false; padL.swipeUsed = false; }
   if (eR == 1) { padR.downAt = now; padR.longFired = false; padR.swipeUsed = false; }
   // swipe: the second pad goes down shortly after the first one
