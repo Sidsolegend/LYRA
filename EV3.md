@@ -182,3 +182,38 @@ Edit the `PRESETS` dict at the top of `lyra_routines.py` to hand-write routines.
 - **`brickrun: not found`** → wrong SD image; needs the EV3 MicroPython (Pybricks) card.
 
 See `app/NOTES.md` for the app↔firmware contract and the wider project context.
+
+---
+
+## Inverse kinematics / Cartesian control (new, NOT yet run on hardware)
+
+`ev3/lyra_kin.py` adds a Cartesian layer to `lyra_arm.py`. Copy **both** files to the
+brick (same folder). Without `lyra_kin.py` the arm behaves exactly as before.
+
+The arm has two positioning joints (base yaw + lift pitch), so IK projects the target
+onto the circle the tip can reach and reports the miss distance (`WARN unreachable by
+N cm`). Moves are joint-synchronised with a min-jerk profile (no start/stop jolt), and
+the planner auto-raises the lift before any base swing.
+
+| Command | Does |
+|---|---|
+| `GOTO x y z` | tip to (x,y,z) cm, safe raise→swing→lower routing |
+| `LINE x y z` | straight tool-space line (IK each 40 ms tick) |
+| `JOG X+ X- Y+ Y- Z+ Z-` | nudge tip 2 cm along a world axis |
+| `POS` | print tip position + joint angles |
+| `WP SAVE n` / `WP GO n` / `SEQ a b c` | named waypoints and sequences |
+
+Gesture jogging: `python3 -u bridge/lyra_to_ev3.py --serial --cartesian`
+(flick = tip left/right, twist = tip up/down, pinch = grip).
+
+Desktop math tests: `python3 ev3/test_kin.py`.
+
+### Calibrating the kinematics
+The numbers in `lyra_kin.py` are placeholders. Measure and set:
+1. `SHOULDER_H`, `LINK_L` — shoulder axis height and axis→gripper-tip length (cm).
+2. `BASE_DEG_PER_YAW` — rotate the base by hand-measured 90° with `BASE+` steps, divide
+   motor degrees by 90. Check the sign: `+` motor = right, so yaw is `-motor/ratio`.
+3. `LIFT_DEG_PER_PITCH` and `PITCH_AT_LIFT_ZERO` — pitch of the arm at the sagged bottom
+   (0) and at `LIFT_TOP` (-180); ratio = 180 / pitch swing.
+Then `POS` at a known pose should match a ruler. First hardware run: use `LINE` with
+tiny moves (`JOG Z+`) and keep a hand near the power button.

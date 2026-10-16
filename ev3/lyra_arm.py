@@ -27,12 +27,29 @@ COMMANDS (newline-terminated, case-insensitive):
   STOP            hold all motors in place
   TEST            run the wiring self-test again
   PING            reply 'PONG' on stdout
+
+CARTESIAN COMMANDS (inverse kinematics, see ev3/lyra_kin.py -- deploy it next to
+this file; geometry constants there must be calibrated, see EV3.md):
+  GOTO x y z      move the tip to (x,y,z) cm, joints synchronised, min-jerk smooth,
+                  auto raise->swing->lower so the base never swings with the lift low
+  LINE x y z      like GOTO but the tip follows a straight tool-space line (IK per tick)
+  JOG X+ X- Y+ Y- Z+ Z-   nudge the tip 2 cm along a world axis
+  POS             print tip (x,y,z) and the joint angles
+  WP SAVE name    remember the current tip position as a waypoint
+  WP GO name      GOTO a saved waypoint
+  SEQ a b c ...   visit saved waypoints in order, then stop
 """
 from pybricks.hubs import EV3Brick
 from pybricks.ev3devices import Motor, TouchSensor, ColorSensor
 from pybricks.parameters import Port, Stop
 from pybricks.tools import wait
 import sys
+import math
+
+try:
+    import lyra_kin as kin
+except ImportError:                       # kinematics file not deployed: old commands only
+    kin = None
 
 ev3 = EV3Brick()
 
@@ -198,6 +215,98 @@ def selftest():
     ev3.screen.print("Self-test done")
 
 
+# ----------------------------------------------------------------------------
+# Cartesian layer (inverse kinematics). Streams a time-parameterised trajectory
+# so both joints move together instead of one-after-the-other.
+# ----------------------------------------------------------------------------
+JOG_CM = 2.0
+waypoints = {}
+
+
+def tip():
+    return kin.forward(base.angle(), lift.angle())
+
+
+def _track(b, l, dt_ms):
+    """Command both motors toward (b, l) for the next tick. Uses track_target when
+    this Pybricks build has it (true streaming); otherwise re-issues run_target with
+    the speed needed to arrive within one tick."""
+    global base_target, lift_target
+    base_target, lift_target = b, l
+    if hasattr(base, "track_target"):
+        base.track_target(b); lift.track_target(l)
+    else:
+        sec = dt_ms / 1000.0
+        base.run_target(min(kin.BASE_VMAX, max(20, abs(b - base.angle()) / sec)), b, wait=False)
+        lift.run_target(min(kin.LIFT_VMAX, max(20, abs(l - lift.angle()) / sec)), l, wait=False)
+
+
+def _stream(samples):
+    t_prev = 0.0
+    for sample in samples:
+        t, b, l = sample[0], sample[1], sample[2]
+        dt = int((t - t_prev) * 1000)
+        _track(b, l, dt)
+        wait(dt)
+        t_prev = t
+
+
+def goto(x, y, z):
+    b, l, miss = kin.inverse(x, y, z)
+    if miss > 0.5:
+        print("WARN unreachable by %.1f cm, going to nearest" % miss)
+    here = (base.angle(), lift.angle())
+    for wp in kin.plan_safe(here, (b, l)):
+        _stream(kin.sample_joint_move((base.angle(), lift.angle()), wp))
+    print("AT %.1f %.1f %.1f" % tip())
+
+
+def line_to(x, y, z):
+    # a straight tool-space line only makes sense without a swing detour; if the
+    # lift is below clearance and yaw changes, fall back to the safe joint route
+    b1, l1, _ = kin.inverse(x, y, z)
+    if len(kin.plan_safe((base.angle(), lift.angle()), (b1, l1))) > 1:
+        return goto(x, y, z)
+    _stream(kin.sample_line(tip(), (x, y, z)))
+    print("AT %.1f %.1f %.1f" % tip())
+
+
+def jog(axis):
+    x, y, z = tip()
+    d = JOG_CM if axis[1] == "+" else -JOG_CM
+    if   axis[0] == "X": x += d
+    elif axis[0] == "Y": y += d
+    elif axis[0] == "Z": z += d
+    line_to(x, y, z)
+
+
+def cart(cmd):
+    """Handle the Cartesian commands. Returns False if cmd isn't one."""
+    if kin is None:
+        print("?no lyra_kin.py on brick")
+        return True
+    w = cmd.split()
+    op = w[0]
+    if op in ("GOTO", "LINE") and len(w) == 4:
+        (goto if op == "GOTO" else line_to)(float(w[1]), float(w[2]), float(w[3]))
+    elif op == "JOG" and len(w) == 2 and w[1][:1] in "XYZ" and w[1][1:] in ("+", "-"):
+        jog(w[1])
+    elif op == "POS":
+        print("POS %.1f %.1f %.1f  base=%d lift=%d" % (tip() + (base.angle(), lift.angle())))
+    elif op == "WP" and len(w) == 3 and w[1] == "SAVE":
+        waypoints[w[2]] = tip()
+        print("SAVED " + w[2])
+    elif op == "WP" and len(w) == 3 and w[1] == "GO" and w[2] in waypoints:
+        goto(*waypoints[w[2]])
+    elif op == "SEQ":
+        for name in w[1:]:
+            if name in waypoints:
+                goto(*waypoints[name])
+    else:
+        return False
+    return True
+
+
 def dispatch(cmd):
     if   cmd == "BASE+": base_step(+BASE_STEP)   # right
     elif cmd == "BASE-": base_step(-BASE_STEP)   # left
@@ -211,6 +320,8 @@ def dispatch(cmd):
     elif cmd == "TEST":  selftest()
     elif cmd == "PING":  print("PONG")
     elif cmd == "":      pass
+    elif cmd.split()[0] in ("GOTO", "LINE", "JOG", "POS", "WP", "SEQ") and cart(cmd):
+        pass
     else:                print("?cmd " + cmd)
 
 

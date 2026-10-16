@@ -35,6 +35,18 @@ MAPPING = {
     "PINCH":     "GRIP",    # pinch        -> open/close gripper
 }
 
+# --cartesian: the same gestures nudge the gripper TIP through space (inverse
+# kinematics on the brick) instead of rotating individual joints.
+MAPPING_CARTESIAN = {
+    "FLICK,R":   "JOG Y-",  # flick right  -> tip moves right
+    "FLICK,L":   "JOG Y+",  # flick left   -> tip moves left
+    "TWIST,CW":  "JOG Z+",  # twist CW     -> tip up
+    "TWIST,CCW": "JOG Z-",  # twist CCW    -> tip down
+    "PINCH":     "GRIP",
+}
+
+CARTESIAN = False        # set by --cartesian
+
 SERIAL_BAUD = 115200
 TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"  # BLE Nordic-UART TX (notify)
 
@@ -114,7 +126,7 @@ def on_event(ev, link, recorder=None):
     print("gesture:", ev)
     if ev in ("ARMED", "DISARMED"):
         return                      # status only; movement is gated on-device
-    cmd = MAPPING.get(ev)
+    cmd = (MAPPING_CARTESIAN if CARTESIAN else MAPPING).get(ev)
     if cmd:
         link.send(cmd)
         if recorder:
@@ -230,9 +242,13 @@ def main():
     p.add_argument("--remote-script", default="lyra_arm.py", help="lyra_arm.py path on the brick")
     p.add_argument("--record", default=None, metavar="FILE.lyra",
                    help="also save the session as a replayable routine (for lyra_routines.py)")
+    p.add_argument("--cartesian", action="store_true",
+                   help="gestures jog the gripper tip in x/y/z (IK) instead of single joints")
     p.add_argument("--dry-run", action="store_true",
                    help="print commands instead of sending them to the EV3")
     args = p.parse_args()
+    global CARTESIAN
+    CARTESIAN = args.cartesian
 
     if args.ble:
         run_ble(args)
