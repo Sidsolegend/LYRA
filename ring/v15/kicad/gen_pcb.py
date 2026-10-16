@@ -35,7 +35,7 @@ FEED_XD = 6.0                                   # x of the feed's way down to th
 PLACE = {
     # RF + MCU: ESP32 bottom-centre (0.7 mm off the bottom edge so pins 17/18 can escape under it), rot 270 (NC flash side 17-24 on the bottom edge; RF/VDD3P3/touch pins up,
     # strapping/I2C/PWM pins left, XTAL/USB/VDDA right), crystal at its right, antenna in the bottom-right corner
-    'U1': (BC_X - 1.2, -5.95, 270, 'top'), 'Y1': (3.55, -4.75, 90, 'top'), 'C12': (5.45, -3.4, 270, 'top'), 'C13': (4.55, -7.3, 90, 'top'),
+    'U1': (BC_X - 1.2, -5.95, 270, 'top'), 'Y1': (3.55, -4.75, 90, 'top'), 'C12': (5.45, -3.18, 270, 'top'), 'C13': (4.55, -7.3, 90, 'top'),
     'AE1': (7.45, -8.25, 0, 'top'), 'L3': (3.5, FEED_Y, 0, 'top'),
     # lens: LED just below the centre, touch pads in the upper half (drawn by gen_pcb from place.json)
     'LED1': (BC_X, -1.0, 0, 'top'), 'R50': (-2.4, -1.4, 90, 'top'),
@@ -56,7 +56,7 @@ PLACE = {
     'U6': (2.6, 4.9, 0, 'top'), 'C32': (-4.4, 4.6, 0, 'top'), 'C8': (1.6, 5.8, 0, 'top'),
     'Q1': (6.8, -3.6, 0, 'top'), 'R40': (4.6, -1.0, 90, 'top'), 'R41': (5.4, -1.0, 90, 'top'), 'D1': (7.4, -0.4, 90, 'top'),
 }
-FIXED = {'U1', 'Y1', 'AE1', 'L3', 'LED1', 'C12'}   # C12: XTAL_P load cap standing between the crystal and the RF feed
+FIXED = {'U1', 'Y1', 'AE1', 'L3', 'LED1', 'C12'}   # C12: XTAL_P load cap between the crystal and the RF feed (y -3.18: XTAL_P pad 0.25 mm from Y1's GND pad)
 TOUCH_ZONE = ISLAND['touch_zone']             # both pads (upper half of the lens window), split at x = BC_X
 PRIORITY = ['C12', 'C13', 'C6', 'C7', 'C2', 'C4', 'C5', 'C1', 'C3', 'U3', 'U2', 'C16', 'C17', 'C51', 'R1', 'C11',
             'U5', 'U6', 'D2', 'Q1', 'C30', 'C31', 'C32', 'C8']

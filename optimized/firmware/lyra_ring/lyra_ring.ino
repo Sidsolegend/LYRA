@@ -235,8 +235,9 @@ void setup() {
   batteryUpdate();                                 // after the board check: v1 / v1.5 use different charger pins
   lsmKnocked();                                    // clear the latched knock that woke us
 
-  // dock check-in (timer wake while charging): report to the lantern, then straight back to sleep
-  if (wr == WAKE_TIMER) {
+  // dock check-in (timer wake while charging, or v1.5 put on the dock while asleep): report to the
+  // lantern, then straight back to sleep
+  if (wr == WAKE_TIMER || wr == WAKE_CHARGE) {
     bleInit();
     uint32_t t0 = millis();
     while (!clientConnected && millis() - t0 < DOCK_AWAKE_MS) delay(10);

@@ -22,6 +22,12 @@ The motor has **only ~63 in stock**, so order it soon. Total for this section: a
 | 1 | "301012 lipo 3.7V 30mAh" **with protection board, wire leads** | 3 | $4-8 | `print_A/t3_battery_dummy_301012`: must fit **10 x 12 x 3.0 mm including the protection board** |
 | 2 | "2mm brass rod" (charge pins: 2 pieces of 4.3 mm per ring) | 1 | ~$2 | the ring's charge holes (2.1 mm) |
 | 3 | thin silicone wire, 30 AWG (battery + motor to the pads) | 1 | ~$2 | |
+| 4 | "3x1mm neodymium magnet" (same as v1) | 1 pack | ~$1 | face-plate hole under the +y gem; triggers the lantern's hall sensor |
+| 5 | Kapton tape, thin | 1 | ~$2 | over the programming pads (under the battery) and on the motor's top |
+| 6 | LSM6DSV16X breakout (Adafruit / SparkFun), optional | 1 | ~$13 | test the IMU firmware on the SuperMini before the board arrives |
+
+Battery: buy one whose listing says **12 x 10 x 3 mm overall** (e.g. GLOBAL BATTERY Store, AliExpress item
+1005011938531842) and ask the seller whether 12 mm includes the protection board. The pocket is 12.4 x 10.4 mm.
 
 ## AliExpress: lantern dock (only when you build the dock)
 The same as v1 (see `../v1/PARTS_TO_BUY.md`): P100 pogo pins, a 3-pin magnetic pogo connector, A3144 hall

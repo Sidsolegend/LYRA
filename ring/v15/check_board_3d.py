@@ -22,7 +22,19 @@ def crop(m, lo, hi):                          # keep only the slab around the bo
 solids = {n: load(n) for n in ('band', 'face_plate', 'diffuser', 'lens')}
 bat = trimesh.creation.box(extents=[12.0, 10.0, 3.0])          # 301012 cell (build_ring.py BAT), right under the board
 bat.apply_translation([BCX, 0, PCB_BOT - 0.1 - 1.5]); solids['battery'] = bat
+x0, x1, y0, y1, z0, z1 = INFO['motor']                             # brick motor sitting on its pocket floor
+mot = trimesh.creation.box(extents=[x1 - x0, y1 - y0, z1 - z0]); mot.apply_translation([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])
+solids['motor'] = mot
+mx, my, md, mz0, mz1 = INFO['magnet']                              # 3 x 1 mm magnet in the face plate, hanging into the cavity
+mag = trimesh.creation.cylinder(radius=md / 2, height=mz1 - mz0, sections=48); mag.apply_translation([mx, my, (mz0 + mz1) / 2])
+solids['magnet'] = mag
+# hand-soldered wire joints under the bottom pads (ring coords): 30 AWG wire lying flat + a low fillet = 1.0 mm
+JOINT_H = 1.0
+JOINTS = {'B+': (-7.45, -1.3), 'B-': (-7.45, 4.4), 'M+': (8.0, 6.6), 'M-': (8.0, 8.2)}
 pts = []
+for n, (x, y) in JOINTS.items():
+    j = trimesh.creation.cylinder(radius=0.6, height=JOINT_H, sections=24); j.apply_translation([x, y, PCB_BOT - JOINT_H / 2 - 0.01])
+    p, _ = trimesh.sample.sample_surface(j, 400); pts.append(p)
 for name in sc.graph.nodes_geometry:
     T, g = sc.graph[name]
     m = sc.geometry[g].copy(); m.apply_transform(T)

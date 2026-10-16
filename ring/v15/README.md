@@ -22,10 +22,13 @@ Upload the files from `kicad/jlc/`:
 | Section | Settings |
 |---|---|
 | PCB | 4 layers, **1.0 mm**, green, **LeadFree HASL**, min via hole **0.3 mm** (the free size; the board only uses 0.3 mm drills), 4-wire Kelvin test **No**, material / via plating on the $0 defaults, qty 5 |
+| Stackup | **JLC04101H-3313** (it may only be selectable with impedance control on). Check the price doesn't change. |
 | Assembly | **Economic**, **top side only**, qty 2, confirm parts placement: Yes |
 
 - Economic needs 4 layers max and at least 1.0 mm on 4 layers.
-- Before paying, check the placement preview: the LED and diode polarity, and the pin-1 dots.
+- **Stackup:** the 0.2 mm antenna feed is ~45–50 Ω only over 3313's thin (~0.1 mm) prepreg. On 7628 it's ~70 Ω.
+- **Surface finish:** ENIG gives flatter pads for the 0.5 mm-pitch ESP32, the IMU and the 1 × 1 mm regulator. Take it if it keeps the total under $70; otherwise HASL is fine.
+- Before paying, check the placement preview: the LED and diode polarity, the pin-1 dots, and U2 (rotated 90° on the board).
 
 The 4 bottom parts you solder (`kicad/jlc/hand_parts_lcsc.csv`) and the motor come from LCSC, in the same
 checkout. See `PARTS_TO_BUY.md`.
@@ -43,6 +46,8 @@ checkout. See `PARTS_TO_BUY.md`.
 - **Charger status (CHRG_N) on GPIO1**, which the one-pad touch freed. The firmware switches pins by itself.
 - **Crystal pads swapped** (XTAL_P on pad 3, XTAL_N on pad 1). A crystal has no polarity; the swap stops its
   two traces crossing.
+- **C12 moved 0.22 mm** (2026-10-16): its XTAL_P pad was 0.16 mm from the crystal's GND pad (solder-bridge
+  risk). It's now 0.25 mm. Further moves are blocked by the antenna feed.
 - **Q1 (motor FET)** is placed by JLC on top. It's a basic part, with no extra fee.
 - **Touch keep-out:**
   - no copper pour under the pad on any layer;
@@ -69,8 +74,23 @@ checkout. See `PARTS_TO_BUY.md`.
 | C30 | 1 µF | C28323 | 0805 |
 | C31 | 10 µF | C15850 | 0805 |
 
-All 4 sit on the strips round the battery (none under it). The ring leaves 1.7 mm under the board, and the
+All 4 sit on the strips round the battery (none under it). The ring leaves 2.0 mm under the board, and the
 tallest of them stands 1.64 mm (from the 3D check).
+
+### Build order
+1. **Bottom parts:** U5, D2, C30, C31.
+   - D2's stripe (cathode) goes on pad 1, the VCHG side.
+   - Use flux, keep every joint low, and press each part flat while it cools.
+2. **Battery:** cut its leads to 3–5 mm and solder them to B+ / B−, keeping the joints flat.
+   - Leave the cell hanging off the board's edge on its leads for now.
+3. **First flash:** the 6 programming pads (TP_3V3 … TP_BOOT) end up **under the battery**, so flash before folding the cell under.
+   - Wire USB D+ / D− / GND to the pads; the battery powers the board.
+   - Don't feed 3.3 V into TP_3V3 with no battery: the regulator's output-discharge pulls against it.
+   - Later updates go over Bluetooth (`firmware/tools/ota_ring.py`).
+4. **Insulate:** put thin Kapton over the programming pads, then fold the battery under the board.
+5. **Motor:** solder the motor wires to M+ / M−, keep the M+ joint flat (under 1 mm), and put Kapton on the motor's top.
+6. **Charge rods:** solder the 2 mm brass rods onto the charge pads. The ring's 2.1 mm holes are loose, so the solder is what holds them. File the rod ends flush with the finger hole.
+7. **Magnet:** glue the 3 × 1 mm magnet into its hole in the face plate, under the +y gem.
 
 ### Wired pads (bottom side)
 - **B+ / B−** to the battery: 301012, turned 90°.
@@ -89,7 +109,15 @@ tallest of them stands 1.64 mm (from the 3D check).
 | t3_battery_dummy_301012, t4_motor_dummy | stand-ins |
 
 There's 3.3 mm of plastic over the touch pad (diffuser + lens). Test the v1 `b1` touch coupon (3.3 mm) with a
-TTP223 module first.
+TTP223 module first. The board has no sensitivity capacitor, so it's already at full sensitivity: if 3.3 mm is
+too much, only thinner plastic helps.
+
+Ring pockets (all checked by `build_ring.py` and `check_board_3d.py`):
+- **2.0 mm** under the board for the bottom parts.
+- **Solder-joint pockets** under the four wire pads.
+- **Motor** sits 1.0 mm below the board, so the M+ joint fits over it.
+- **3 × 1 mm magnet** hole in the face plate under the +y gem: it triggers the lantern's hall sensor when you press the ring to it.
+- **Battery pocket** is 12.4 × 10.4 mm: check the real cell (including its protection board) against `t3` before printing the band.
 
 ## Lantern dock
 Use `../lantern/v15/` (`RING=v15 python build_dock.py`).

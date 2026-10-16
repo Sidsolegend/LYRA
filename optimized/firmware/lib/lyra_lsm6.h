@@ -32,6 +32,9 @@
 //   TAP_CFG0 56h TAP_X/Y/Z_EN bits3..1, LIR bit0   TAP_CFG1/2 57h/58h, TAP_THS_6D 59h: TAP_THS_X/Y/Z[4:0]
 //   TAP_DUR 5Ah DUR[7:4] QUIET[3:2] SHOCK[1:0]     WAKE_UP_THS 5Bh SINGLE_DOUBLE_TAP bit7
 //   MD1_CFG 5Eh INT1_DOUBLE_TAP bit3               TAP_SRC 46h (DOUBLE_TAP bit4), WAKE_UP_SRC 45h
+// Every address and bit field above checked against ST's own driver (STMicroelectronics/lsm6dsv-pid,
+// lsm6dsv_reg.h). No I3C write on purpose: the LSM6DSV has no I3C-only disable bit, and IF_CFG (03h)
+// bit0 I2C_I3C_DISABLE turns off I2C as well (it's for SPI-only use), which would make the IMU go silent.
 // FIRST FLASH ON A v1.5 BOARD: check the "# LSM6DSV" line on serial and that a knock wakes the ring.
 // =============================================================================
 #pragma once

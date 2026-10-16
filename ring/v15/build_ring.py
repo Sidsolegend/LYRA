@@ -28,10 +28,13 @@ TOP_H = 1.54                # tallest top part on the real v1 board (KiCad 3D ex
 TOP_CLR = 0.17
 GEM_T = 1.0                 # gems / lens thickness (flush with the rims, 0.1 proud like v1)
 FRAME_WALL = 0.8            # side wall round the board cavity
-BOT_H = 1.1 + 0.3           # bottom parts: SOT-23 1.1 mm + 0.3 hand-solder margin
+BOT_H = 1.1 + 0.6           # bottom parts: U5 (SOT-23-5) is 1.64 mm in the 3D check; hand soldering sits higher -> 2.0 mm room
 WIRE_POCKET = 1.0           # solder-joint pockets for battery / motor wires under the board
 MOTOR = (4.5, 11.6, 4.5)    # LCM04084521-B1 (LCSC C2992359): x across, y along the finger, z; wires soldered on
 MOTOR_CLR = 0.2
+MOTOR_DROP = 0.8            # motor sits this much lower: the M+ pad (and its wire joint) is over the motor's top
+MAG = (3.0, 1.0)            # 3 x 1 mm magnet for the lantern's hall sensor, in the face plate under the +y gem
+MAG_XY = (0.0, 8.1)         # board top under it: parts <= 0.8 mm tall, so the magnet can hang 0.4 mm into the cavity
 CHARGE_D = 2.1              # brass rods (2.0 mm) bore -> bottom pads (2.0 mm pads; 2 mm rod lets the dock tolerate +-5.8 deg twist)
 MOTOR_Y = 1.1               # motor pocket centre along the finger (A): keeps the antenna corner (-y, +x) metal-free
 
@@ -141,7 +144,7 @@ for name, th, wt, wy, t in parts:
     # hull with the band surface under it: the flat housing meets the round band with no gap
     houses = houses + (hb + sector(RB, RB + 0.3, -wy / 2 - 0.6, wy / 2 + 0.6, th - half, th + half)).hull()
 # motor (brick, along y) under the board's edge: A beside the battery (+x), B at -x where the finger drops away
-mw, ml, mh = MOTOR[0] + 2 * MOTOR_CLR, MOTOR[1] + 2 * MOTOR_CLR, MOTOR[2] + MOTOR_CLR
+mw, ml, mh = MOTOR[0] + 2 * MOTOR_CLR, MOTOR[1] + 2 * MOTOR_CLR, MOTOR[2] + MOTOR_CLR + MOTOR_DROP
 mfloor = PCB_BOT - mh
 if VARIANT == 'A':
     mx0 = BC_X + BAT[0] / 2 + BAT_CLR + 0.3; mx1 = mx0 + mw
@@ -171,6 +174,9 @@ void = prism(ledge_poly, PCB_BOT - (BOT_H + 0.3), PCB_BOT + 0.01) - skin_cyl
 if VARIANT == 'A':
     bat_poly = sg.box(BC_X - BAT[0] / 2 - BAT_CLR, -BAT[1] / 2 - BAT_CLR, BC_X + BAT[0] / 2 + BAT_CLR, BAT[1] / 2 + BAT_CLR)
     void = void + (prism(bat_poly, BAT_BOT, PCB_BOT + 0.01) - skin_cyl)
+    # solder-joint pockets under the wire pads (board coords = ring coords): B+, B-, M+, M-
+    for jx, jy in ((-7.45, -1.3), (-7.45, 4.4), (8.0, 6.6), (8.0, 8.2)):
+        void = void + (prism(sg.Point(jx, jy).buffer(0.9, 32), PCB_BOT - (WIRE_POCKET + 0.3), PCB_BOT + 0.01) - skin_cyl)
 # charge rods: 1.5 mm brass, from the bore to two bare pads under the board (outside the battery)
 CHARGE = [(BC_X - 3.4, 7.7), (BC_X + 3.4, 7.7)]
 rods = mf.Manifold()
@@ -193,6 +199,9 @@ window = lens_poly.buffer(-0.6, join_style=2)                         # through 
 FP = to_mf(fr) ^ box(-40, 40, -40, 40, CEIL, FACE + 1)
 FP = FP + prism(fp, CEIL, SLOT_FLOOR)                                 # solid plate under the slots
 FP = FP - prism(window, CEIL - 0.1, SLOT_FLOOR + 0.01)
+MAG_Z = (SLOT_FLOOR - MAG[1], SLOT_FLOOR)                             # magnet top against the gem's underside
+mag_poly = sg.Point(BC_X + MAG_XY[0], MAG_XY[1]).buffer(MAG[0] / 2 + 0.15, 64)
+FP = FP - prism(mag_poly, CEIL - 0.1, SLOT_FLOOR + 0.01)
 face = to_tm(FP); face = max(face.split(only_watertight=False), key=lambda p: abs(p.volume))
 gem_list = []
 for g in [lens0] + [q.copy() for q in gp[1:]]:
@@ -235,6 +244,10 @@ for name, th, wt, wy, t in parts:
     check((blk ^ to_mf(band)).volume() < 0.05, '%s fits its palm pocket' % name)
 blk = box(mx0 + 0.21, mx1 - 0.21, my0 - MOTOR[1] / 2, my0 + MOTOR[1] / 2, mfloor + 0.01, mfloor + MOTOR[2])
 check((blk ^ to_mf(band)).volume() < 0.05, 'motor %.1f x %.1f x %.1f fits under the board edge' % MOTOR)
+check(PCB_BOT - (mfloor + MOTOR[2]) >= 0.9, 'motor top %.2f mm under the board (room for the M+ wire joint)' % (PCB_BOT - (mfloor + MOTOR[2])))
+mag = prism(sg.Point(BC_X + MAG_XY[0], MAG_XY[1]).buffer(MAG[0] / 2, 64), MAG_Z[0] + 0.01, MAG_Z[1] - 0.01)
+check((mag ^ solid).volume() < 0.05 and (mag ^ to_mf(gems)).volume() < 0.05,
+      'magnet %.0f x %.0f mm fits under the +y gem (hangs %.2f mm into the cavity)' % (MAG[0], MAG[1], CEIL - MAG_Z[0]))
 if VARIANT == 'A':
     blk = box(BC_X - BAT[0] / 2, BC_X + BAT[0] / 2, -BAT[1] / 2, BAT[1] / 2, BAT_BOT + 0.01, BAT_TOP)
     check((blk ^ to_mf(band)).volume() < 0.05, 'battery 301012 fits under the board')
@@ -265,6 +278,7 @@ for n, m in (('band', band), ('face_plate', face), ('gems', gems), ('lens', lens
     check(r.is_watertight, '%s STL is a clean solid (%d bodies)' % (n, len(r.split(only_watertight=False))))
 json.dump({'variant': VARIANT, 'board': list(board_poly.exterior.coords), 'ledge': list(ledge_poly.exterior.coords),
            'pcb_bot': PCB_BOT, 'pcb_t': PCB_T, 'top_h': TOP_H, 'bc': [BC_X, BC_Z], 'rb': RB, 'skin': SKIN,
-           'battery_under_board': VARIANT == 'A', 'battery': [BAT[0] + 2 * BAT_CLR, BAT[1] + 2 * BAT_CLR], 'motor_pocket': [mx0, mx1, my0 - ml / 2, my0 + ml / 2], 'charge': CHARGE, 'riser': [rx, float(np.mean(CH_Y))],
+           'battery_under_board': VARIANT == 'A', 'battery': [BAT[0] + 2 * BAT_CLR, BAT[1] + 2 * BAT_CLR], 'motor_pocket': [mx0, mx1, my0 - ml / 2, my0 + ml / 2], 'motor': [mx0 + MOTOR_CLR, mx1 - MOTOR_CLR, my0 - MOTOR[1] / 2, my0 + MOTOR[1] / 2, mfloor, mfloor + MOTOR[2]],
+           'magnet': [BC_X + MAG_XY[0], MAG_XY[1], MAG[0], MAG_Z[0], MAG_Z[1]], 'charge': CHARGE, 'riser': [rx, float(np.mean(CH_Y))],
            'touch_zone': list(TOUCH_ZONE.exterior.coords), 'led': list(LED_XY), 'lens_window': list(window.exterior.coords)}, open(O + 'board.json', 'w'), indent=1)
 sys.exit(0 if ok else 1)
