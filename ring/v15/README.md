@@ -8,7 +8,7 @@ face, battery hidden under the board (layout A).
 
 | | v1.5 | v1 |
 |---|---|---|
-| overall | 23.9 x 21.2 x 29.2 mm | 26.4 x 29.7 x 29.6 mm |
+| overall | 24.0 x 21.2 x 29.2 mm | 26.4 x 29.7 x 29.6 mm |
 | face above the finger | 7.9 mm | 7.7 mm |
 | under the palm | 1.4 mm | 2.0 mm |
 
@@ -91,6 +91,11 @@ tallest of them stands 1.64 mm (from the 3D check).
 5. **Motor:** solder the motor wires to M+ / M−, keep the M+ joint flat (under 1 mm), and put Kapton on the motor's top.
 6. **Charge rods:** solder the 2 mm brass rods onto the charge pads. The ring's 2.1 mm holes are loose, so the solder is what holds them. File the rod ends flush with the finger hole.
 7. **Magnet:** glue the 3 × 1 mm magnet into its hole in the face plate, under the +y gem.
+8. **Into the band:** lower the board with the battery and motor hanging on their wires. The battery goes into
+   its pocket under the board, and the motor goes straight down through its slot beside the face. The board
+   rests on its ledge, and the rods drop into their holes.
+9. **Motor lid:** glue `6_motor_lid` into the slot over the motor. It hangs on a lip, and its top is flush
+   with the housing. Then glue on the face plate, diffuser, lens and gems.
 
 ### Wired pads (bottom side)
 - **B+ / B−** to the battery: 301012, turned 90°.
@@ -105,6 +110,7 @@ tallest of them stands 1.64 mm (from the 3D check).
 | 2_face_plate_PRINT | face down, no supports |
 | 3_diffuser_PRINT | white/natural, plug down |
 | 4_gems_PRINT, 5_lens_PRINT | translucent green, flat side down |
+| 6_motor_lid_PRINT | flat top on the bed, no supports (small: 3.0 x 12.6 x 2.7 mm) |
 | t2_board_dummy_tallest_parts | 1.0 mm board + 1.54 mm tallest-part envelope |
 | t3_battery_dummy_301012, t4_motor_dummy | stand-ins |
 
@@ -118,9 +124,15 @@ Ring pockets (all checked by `build_ring.py` and `check_board_3d.py`):
 - **Motor** sits 1.0 mm below the board, so the M+ joint fits over it.
 - **3 × 1 mm magnet** hole in the face plate under the +y gem: it triggers the lantern's hall sensor when you press the ring to it.
 - **Battery pocket** is 12.4 × 10.4 mm: check the real cell (including its protection board) against `t3` before printing the band.
+- **Motor housing** runs up to the face plate, mirrored as solid plastic on the other side, so the shoulders are
+  symmetric. The motor is wider than the face outline on its side, so it drops in through a slot that the
+  glue-in **motor lid** closes. `build_ring.py` checks that the battery, motor and board each go straight down
+  into place, and that the lid closes the pocket.
 
 ## Lantern dock
 Use `../lantern/v15/` (`RING=v15 python build_dock.py`).
+Assembled view (look only): `RING=v15 python make_lantern_assembled.py` writes `../lantern/v15/view/`
+(lantern with the peg, with the display plug, with the ring docked, and the ring on its own).
 - Charge pins at x ±3.4, y 7.7.
 - Two lugs stop the ring twisting (±5°; the 2 mm rods allow ±5.8°).
 - Zero collisions.

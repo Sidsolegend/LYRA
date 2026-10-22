@@ -20,6 +20,8 @@ for V in 'AB':
     d = diff.copy(); d.apply_transform(R(np.pi, [1, 0, 0])); out['3_diffuser_PRINT'] = d
     out['4_gems_PRINT'] = gems.copy()                                                          # flat side down
     out['5_lens_PRINT'] = lens.copy()
+    if os.path.exists(os.path.join(src, 'motor_lid.stl')):                                     # top (flat, flush) on the bed
+        ml_ = L('motor_lid'); ml_.apply_transform(R(np.pi, [1, 0, 0])); out['6_motor_lid_PRINT'] = ml_
     # test kit
     cut = bx(-20, 20, -2.5, 2.5, -30, 30)
     sl = [trimesh.boolean.intersection([m, cut], engine=ENG) for m in (band, face, gems, lens, diff)]
@@ -37,4 +39,4 @@ for V in 'AB':
     for k, m in out.items():
         m = bed(m); m.export(os.path.join(dst, k + '.stl'))
         print('%s  %-34s %s mm  %.1f g' % (V, k, np.round(m.extents, 1), abs(m.volume) / 1000 * 1.24))
-    trimesh.util.concatenate([band, face, gems, lens]).export(os.path.join(dst, 'view_ASSEMBLED_dont_print.stl'))
+    trimesh.util.concatenate([band, face, gems, lens] + ([L('motor_lid')] if os.path.exists(os.path.join(src, 'motor_lid.stl')) else [])).export(os.path.join(dst, 'view_ASSEMBLED_dont_print.stl'))

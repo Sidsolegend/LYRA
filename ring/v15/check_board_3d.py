@@ -19,7 +19,7 @@ def crop(m, lo, hi):                          # keep only the slab around the bo
                  ((0, -10.6, 0), (0, 1, 0)), ((0, 10.6, 0), (0, -1, 0))):
         m = m.slice_plane(o, n, cap=True)
     return m
-solids = {n: load(n) for n in ('band', 'face_plate', 'diffuser', 'lens')}
+solids = {n: load(n) for n in ('band', 'face_plate', 'diffuser', 'lens', 'motor_lid')}
 bat = trimesh.creation.box(extents=[12.0, 10.0, 3.0])          # 301012 cell (build_ring.py BAT), right under the board
 bat.apply_translation([BCX, 0, PCB_BOT - 0.1 - 1.5]); solids['battery'] = bat
 x0, x1, y0, y1, z0, z1 = INFO['motor']                             # brick motor sitting on its pocket floor

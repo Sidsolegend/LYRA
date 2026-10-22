@@ -45,7 +45,7 @@ CHARGE = [(5.0, 9.0, '+'), (8.2, 9.0, '-')]   # band coords of the ring's charge
 if RINGV == 'v15':                           # board pads: TP_CHGP (+) at board x = bc + 3.4, TP_CHGN (-) at bc - 3.4; face down flips x
     (gx, gy), (px, py) = INFO['charge']
     CHARGE = [(-(px - BCX), py + V15_DY, '+'), (-(gx - BCX), gy + V15_DY, '-')]
-POGO_D, POGO_DEPTH = 1.6, 9.0                 # bore for P100-series pogo (1.36 mm barrel): FDM holes print
+POGO_D, POGO_DEPTH = 1.6, 9.0                 # bore for a short 1.5 x 10 mm pogo pin (NOT a 33 mm P100: hole + tail pocket is ~14.5 mm): FDM holes print
                                               # ~0.1-0.2 mm small, so 1.6 -> snug; glue the barrel in
 FIN = (-7.2, 7.2, 6.3) if RINGV == 'v1' else (-7.2, 7.2, 8.2)     # key fin (v15: start set from the band below): x0, x1, start Y (runs to the stop) - passes through the open
                            # palm side of the band (8 mm long there), so the ring can only sit face-up; 6.3 = 0 collision, stops twist at +-4 deg
@@ -132,6 +132,7 @@ if RINGV == 'v1':
 else:
     band = v15_mesh('band'); band.apply_translation([0, V15_DY, 0])
     frame = v15_mesh('face_plate'); frame.apply_translation([0, V15_DY, 0])
+    _lid = v15_mesh('motor_lid'); _lid.apply_translation([0, V15_DY, 0]); frame = trimesh.boolean.union([frame, _lid], engine=ENG)
 ring = trimesh.boolean.union([band, frame], engine=ENG)
 hit = trimesh.boolean.intersection([dock, ring], engine=ENG)
 hit_v = hit.volume if len(hit.faces) else 0.0

@@ -153,7 +153,11 @@ else:
     mx0, mx1 = min(mx0, mx1), max(mx0, mx1)
 my0 = MOTOR_Y if VARIANT == 'A' else 0.0
 motor_pk = box(mx0, mx1, my0 - ml / 2, my0 + ml / 2, mfloor, PCB_BOT + 0.01)
-motor_house = box(mx0 - 0.6, mx1 + 0.6, my0 - ml / 2 - 0.6, my0 + ml / 2 + 0.6, mfloor - 0.6, PCB_BOT)
+# housing up to the face plate (CEIL): the motor is wider than the face outline on its side, so a housing that
+# stopped at the board left an open slot down onto the motor. Mirrored as solid plastic on the other side so the
+# ring's shoulders are symmetric (the cavity, voids and pockets are cut out of both afterwards).
+HOUSE = (mx0 - 0.6, mx1 + 0.6, my0 - ml / 2 - 0.6, my0 + ml / 2 + 0.6, mfloor - 0.6, CEIL)
+motor_house = box(*HOUSE) + box(2 * BC_X - HOUSE[1], 2 * BC_X - HOUSE[0], *HOUSE[2:])
 print('motor pocket x %.2f..%.2f, floor %.2f (skin there %.2f)' % (mx0, mx1, mfloor, max(skin_z(mx0), skin_z(mx1))))
 assert mfloor >= max(skin_z(mx0), skin_z(mx1)) - 1e-6, 'motor pocket cuts into the skin over the finger'
 houses = houses + motor_house
@@ -183,6 +187,15 @@ rods = mf.Manifold()
 for x, y in CHARGE: rods = rods + zcyl(x, y, CHARGE_D / 2, BC_Z, PCB_BOT + 0.01)
 
 B2 = (B1 + houses + ch_house) - cyl_y(RB, Y0, Y1) - cavity - void - pockets - channel - riser - rods - motor_pk
+# motor lid: the motor is wider than the face outline on its side, so it drops in through its own footprint and the
+# part of that opening outside the board cavity is closed by a separate glue-in lid (6_motor_lid). The lid hangs on a
+# 1.0 mm deep lip (0.4 mm into the end walls, 0.3 mm into the outer wall) and its top is flush with the housing.
+LID_CLR = 0.1
+ly0, ly1 = my0 - ml / 2, my0 + ml / 2
+lid_hole = box(mx0, mx1, ly0, ly1, PCB_BOT - 0.01, CEIL + 1) + box(mx0, mx1 + 0.3, ly0 - 0.4, ly1 + 0.4, CEIL - 1.0, CEIL + 1)
+B2 = B2 - lid_hole
+lid = (box(mx0, mx1 - LID_CLR, ly0 + LID_CLR, ly1 - LID_CLR, PCB_BOT, CEIL)
+       + box(mx0, mx1 + 0.3 - LID_CLR, ly0 - 0.4 + LID_CLR, ly1 + 0.4 - LID_CLR, CEIL - 1.0 + LID_CLR, CEIL)) - prism(cav_poly, PCB_BOT - 1, CEIL + 1)
 band = to_tm(B2); _pcs = sorted(band.split(only_watertight=False), key=lambda p: -abs(p.volume))
 band = _pcs[0]
 assert len(_pcs) < 2 or abs(_pcs[1].volume) < 1.0, 'band split into pieces: %s' % [round(abs(p.volume), 1) for p in _pcs[:3]]
@@ -248,6 +261,23 @@ check(PCB_BOT - (mfloor + MOTOR[2]) >= 0.9, 'motor top %.2f mm under the board (
 mag = prism(sg.Point(BC_X + MAG_XY[0], MAG_XY[1]).buffer(MAG[0] / 2, 64), MAG_Z[0] + 0.01, MAG_Z[1] - 0.01)
 check((mag ^ solid).volume() < 0.05 and (mag ^ to_mf(gems)).volume() < 0.05,
       'magnet %.0f x %.0f mm fits under the +y gem (hangs %.2f mm into the cavity)' % (MAG[0], MAG[1], CEIL - MAG_Z[0]))
+# assembly: every part goes straight down into the band (board out, lid off), in this order
+_bm = to_mf(band); TOPZ = FACE + 5
+if VARIANT == 'A':
+    check((box(BC_X - BAT[0] / 2, BC_X + BAT[0] / 2, -BAT[1] / 2, BAT[1] / 2, BAT_BOT + 0.01, TOPZ) ^ _bm).volume() < 0.05,
+          'assembly: battery drops straight into its pocket')
+check((box(mx0 + MOTOR_CLR + 0.01, mx1 - MOTOR_CLR - 0.01, my0 - MOTOR[1] / 2, my0 + MOTOR[1] / 2, mfloor + 0.01, TOPZ) ^ _bm).volume() < 0.05,
+      'assembly: motor drops straight into its pocket (lid off)')
+check((prism(board_poly, PCB_BOT + 0.01, TOPZ) ^ _bm).volume() < 0.05, 'assembly: board drops straight onto its ledge')
+check((lid ^ _bm).volume() < 0.05 and (lid ^ to_mf(face)).volume() < 0.05 and
+      (lid ^ prism(board_poly, PCB_BOT - 2, PCB_TOP + TOP_H)).volume() < 0.05, 'assembly: lid clears band, face plate and board')
+# motor pocket sealed once the lid is in: above the board's underside, everything over the motor the board doesn't cover
+# (lid shape without its 0.1 mm glue gap: the gap itself is designed, ~2.8 mm3, and filled with glue)
+lid_full = (box(mx0, mx1, ly0, ly1, PCB_BOT, CEIL) + box(mx0, mx1 + 0.3, ly0 - 0.4, ly1 + 0.4, CEIL - 1.0, CEIL)) - prism(cav_poly, PCB_BOT - 1, CEIL + 1)
+_open = (box(mx0, mx1, ly0, ly1, PCB_BOT + 0.05, CEIL - 0.05) - prism(cav_poly, PCB_BOT, CEIL + 1)) - _bm - lid_full
+check(_open.volume() < 0.05, 'motor pocket closed by the lid (open volume %.3f mm3, lid %.0f mm3)' % (_open.volume(), lid.volume()))
+_bb = band.bounds
+check(abs((_bb[1, 0] - BC_X) - (BC_X - _bb[0, 0])) < 0.3, 'band symmetric across the finger (x %.2f..%.2f about %.2f)' % (_bb[0, 0], _bb[1, 0], BC_X))
 if VARIANT == 'A':
     blk = box(BC_X - BAT[0] / 2, BC_X + BAT[0] / 2, -BAT[1] / 2, BAT[1] / 2, BAT_BOT + 0.01, BAT_TOP)
     check((blk ^ to_mf(band)).volume() < 0.05, 'battery 301012 fits under the board')
@@ -272,7 +302,7 @@ def clean(m):
     m = trimesh.Trimesh(g.vert_properties[:, :3], g.tri_verts, process=True)
     ps = [p for p in m.split(only_watertight=False) if p.is_watertight and abs(p.volume) > 0.2]
     return trimesh.util.concatenate(ps) if len(ps) > 1 else ps[0]
-for n, m in (('band', band), ('face_plate', face), ('gems', gems), ('lens', lens), ('diffuser', diffuser)):
+for n, m in (('band', band), ('face_plate', face), ('gems', gems), ('lens', lens), ('diffuser', diffuser), ('motor_lid', to_tm(lid))):
     m = clean(m); m.export(O + n + '.stl')
     r = trimesh.load(io.BytesIO(m.export(file_type='stl')), file_type='stl'); r.merge_vertices()
     check(r.is_watertight, '%s STL is a clean solid (%d bodies)' % (n, len(r.split(only_watertight=False))))

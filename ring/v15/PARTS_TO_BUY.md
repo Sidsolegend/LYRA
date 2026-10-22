@@ -30,8 +30,17 @@ Battery: buy one whose listing says **12 x 10 x 3 mm overall** (e.g. GLOBAL BATT
 1005011938531842) and ask the seller whether 12 mm includes the protection board. The pocket is 12.4 x 10.4 mm.
 
 ## AliExpress: lantern dock (only when you build the dock)
-The same as v1 (see `../v1/PARTS_TO_BUY.md`): P100 pogo pins, a 3-pin magnetic pogo connector, A3144 hall
-sensor, and a USB-C breakout. Dock files for this ring are in `../lantern/v15/`.
+Dock files for this ring are in `../lantern/v15/`.
+
+| # | Search for | Qty | ~Price | Must be |
+|---|---|---|---|---|
+| 1 | pogo pin, Φ1.5 mm barrel, **H 8.00 mm** (B 2.0 / C 6.0, 2.0 mm stroke), **tail F 2.0 mm** (1.5 not offered; 0.8 works but is fiddly) (e.g. AliExpress seller cltgxdd size table) | 10 | ~$2 | barrel **<= 1.5 mm** (the peg hole is 1.6); its 2.0 mm back collar means it goes in from inside the peg (the pocket gets enlarged in the dock redesign) |
+| 2 | "3 pin magnetic pogo connector" pre-wired (pocket 10.6 x 5.2 x 4.6 per half) | 1-2 | $2-3 | |
+| 3 | "A3144 hall sensor" | 5 | ~$1 | |
+| 4 | "USB-C breakout screw terminal" | 1 | $1-2 | |
+
+**Not P100 test probes:** they're 33 mm long. The pogo hole plus the wire pocket in the v1.5 peg is only
+~14.5 mm deep. The pin's tip must stand 0.6-1.1 mm above the peg surface (it sits 0.27 mm below the ring bore).
 
 ## Already on the JLCPCB board (no action)
 ESP32-C3, LSM6DSV motion sensor (C41785564, 801 in stock), TPS7A2033 regulator (C2871641), TTP223 touch

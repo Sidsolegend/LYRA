@@ -1,10 +1,14 @@
 # Assembled lantern dock (look only, NOT for printing): the 60 % lantern parts stacked, the charging centre
 # (socket + removable peg) on the body's emblem mount circle, and the ring docked on the peg. Writes
-# ../v1/view/lantern_dock_ASSEMBLED.stl (+ _with_ring). Stacking is by the parts' own outlines: the designer's
+# ../v1/view/lantern_dock_ASSEMBLED.stl (+ _with_ring). RING=v15 uses the v1.5 dock parts in v15/ and the v1.5 ring
+# (../v15/out/A), and writes v15/view/ (all git-ignored: derived from the licensed lantern / ring models). Stacking is by the parts' own outlines: the designer's
 # file has no assembly, so treat it as a close preview, not an exact fit.
-import os, numpy as np, trimesh
-HERE = os.path.dirname(os.path.abspath(__file__)); RING = os.path.dirname(HERE); OUT = os.path.join(RING, 'v1', 'view')
-L = lambda n: trimesh.load(os.path.join(HERE, n + '.stl'))
+import os, json, numpy as np, trimesh
+HERE = os.path.dirname(os.path.abspath(__file__)); RING = os.path.dirname(HERE)
+RINGV = os.environ.get('RING', 'v1')
+PARTS = HERE if RINGV == 'v1' else os.path.join(HERE, 'v15')
+OUT = os.path.join(RING, 'v1', 'view') if RINGV == 'v1' else os.path.join(PARTS, 'view')
+L = lambda n: trimesh.load(os.path.join(PARTS, n + '.stl'))
 R = trimesh.transformations.rotation_matrix
 body = L('lantern_body_hollow_60')
 bz0, bz1 = body.bounds[0, 2], body.bounds[1, 2]
@@ -60,22 +64,31 @@ while STANDOFF < 25 and _inside(rings) > 0:
     rings.apply_translation([0.5, 0, 0]); STANDOFF += 0.5
 # dock centre: ring coords (axis y into the lantern, face up = -z) -> lantern: out of the mount along +x
 D = np.eye(4); D[:3, :3] = [[0, -1, 0], [-1, 0, 0], [0, 0, -1]]
-D[:3, 3] = [PLANE + STANDOFF + 29.2, CY, CZc - 0.87]                               # socket back on the hub's back, on the circle's axis
 dock = [L('lantern_center_socket_60'), L('lantern_peg_removable')]
+D[:3, 3] = [PLANE + STANDOFF + dock[0].bounds[1, 1], CY, CZc - 0.87]               # socket back (its max y) on the hub's back, on the circle's axis
 for m in dock: m.apply_transform(D)
 lantern = trimesh.util.concatenate([base, body, top, hd, rings] + dock)
 # print file for the enlarged rings (designer's print pose = the raw part; its x and z are horizontal here)
 rp = L('lantern_center_rings_60'); rp.apply_scale([ring_scale, 1.0, ring_scale])
 rc = rp.bounds.mean(0); rp.apply_translation([-rc[0], -rc[1], -rp.bounds[0, 2]])
-rp.export(os.path.join(RING, 'v1', '2_lantern_dock', 'center_rings_PRINT.stl'))
+rp.export(os.path.join(RING, 'v1', '2_lantern_dock', 'center_rings_PRINT.stl') if RINGV == 'v1' else os.path.join(PARTS, 'lantern_center_rings_60_PRINT.stl'))
 disp = L('lantern_display_plug'); disp.apply_transform(D)                           # peg out, emblem plug in
 display_lantern = trimesh.util.concatenate([base, body, top, hd, rings, dock[0], disp])
 os.makedirs(OUT, exist_ok=True)
 lantern.export(os.path.join(OUT, 'lantern_dock_ASSEMBLED.stl'))
 display_lantern.export(os.path.join(OUT, 'lantern_dock_ASSEMBLED_display_plug.stl'))
-ringp = [trimesh.load(os.path.join(RING, f)) for f in ('lyra_band_US10.stl', 'lyra_logo_frame_hollow.stl', 'lyra_diffuser.stl')]
-g = os.path.join(OUT, 'gems_assembled.stl')
-if os.path.exists(g): ringp.append(trimesh.load(g))
+if RINGV == 'v1':
+    ringp = [trimesh.load(os.path.join(RING, f)) for f in ('lyra_band_US10.stl', 'lyra_logo_frame_hollow.stl', 'lyra_diffuser.stl')]
+    g = os.path.join(OUT, 'gems_assembled.stl')
+    if os.path.exists(g): ringp.append(trimesh.load(g))
+else:
+    # same pose as build_dock.py: face down (180 deg about y), bore on (0, -0.87), centred along y
+    V15 = os.path.join(RING, 'v15', 'out', 'A'); BCX, BCZ = json.load(open(os.path.join(V15, 'board.json')))['bc']
+    ringp = [trimesh.load(os.path.join(V15, n + '.stl')) for n in ('band', 'face_plate', 'diffuser', 'gems', 'lens', 'motor_lid')]
+    for m in ringp: m.apply_transform(R(np.pi, [0, 1, 0])); m.apply_translation([BCX, 0, -0.87 + BCZ])
+    _dy = -ringp[0].bounds[:, 1].mean()
+    for m in ringp: m.apply_translation([0, _dy, 0])
+    trimesh.util.concatenate(ringp).export(os.path.join(OUT, 'ring_v15_ASSEMBLED.stl'))
 for m in ringp: m.apply_transform(D)
 trimesh.util.concatenate([lantern] + ringp).export(os.path.join(OUT, 'lantern_dock_ASSEMBLED_with_ring.stl'))
 e = lantern.extents
