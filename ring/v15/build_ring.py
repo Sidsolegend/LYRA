@@ -33,6 +33,8 @@ WIRE_POCKET = 1.0           # solder-joint pockets for battery / motor wires und
 MOTOR = (4.5, 11.6, 4.5)    # LCM04084521-B1 (LCSC C2992359): x across, y along the finger, z; wires soldered on
 MOTOR_CLR = 0.2
 MOTOR_DROP = 0.8            # motor sits this much lower: the M+ pad (and its wire joint) is over the motor's top
+MOTOR_LEAD = 1.2            # pocket runs on past the motor's +y end: room for its leads to leave and bend up to M+/M- (sim/fit_assembly.py)
+ROD_RELIEF = (1.6, 1.0)     # counterbore round each charge rod under the board (radius, depth): room for the rod-to-pad solder ring
 MAG = (3.0, 1.0)            # 3 x 1 mm magnet for the lantern's hall sensor, in the face plate under the +y gem
 MAG_XY = (0.0, 8.1)         # board top under it: parts <= 0.8 mm tall, so the magnet can hang 0.4 mm into the cavity
 CHARGE_D = 2.1              # brass rods (2.0 mm) bore -> bottom pads (2.0 mm pads; 2 mm rod lets the dock tolerate +-5.8 deg twist)
@@ -152,11 +154,11 @@ else:
     xs_ = np.linspace(0, 14, 1401); mx1 = -float(xs_[np.argmax([skin_z(BC_X - x) <= mfloor for x in xs_])]) + BC_X; mx0 = mx1 - mw
     mx0, mx1 = min(mx0, mx1), max(mx0, mx1)
 my0 = MOTOR_Y if VARIANT == 'A' else 0.0
-motor_pk = box(mx0, mx1, my0 - ml / 2, my0 + ml / 2, mfloor, PCB_BOT + 0.01)
+motor_pk = box(mx0, mx1, my0 - ml / 2, my0 + ml / 2 + MOTOR_LEAD, mfloor, PCB_BOT + 0.01)
 # housing up to the face plate (CEIL): the motor is wider than the face outline on its side, so a housing that
 # stopped at the board left an open slot down onto the motor. Mirrored as solid plastic on the other side so the
 # ring's shoulders are symmetric (the cavity, voids and pockets are cut out of both afterwards).
-HOUSE = (mx0 - 0.6, mx1 + 0.6, my0 - ml / 2 - 0.6, my0 + ml / 2 + 0.6, mfloor - 0.6, CEIL)
+HOUSE = (mx0 - 0.6, mx1 + 0.6, my0 - ml / 2 - 0.6, my0 + ml / 2 + MOTOR_LEAD + 0.6, mfloor - 0.6, CEIL)
 motor_house = box(*HOUSE) + box(2 * BC_X - HOUSE[1], 2 * BC_X - HOUSE[0], *HOUSE[2:])
 print('motor pocket x %.2f..%.2f, floor %.2f (skin there %.2f)' % (mx0, mx1, mfloor, max(skin_z(mx0), skin_z(mx1))))
 assert mfloor >= max(skin_z(mx0), skin_z(mx1)) - 1e-6, 'motor pocket cuts into the skin over the finger'
@@ -184,14 +186,14 @@ if VARIANT == 'A':
 # charge rods: 1.5 mm brass, from the bore to two bare pads under the board (outside the battery)
 CHARGE = [(BC_X - 3.4, 7.7), (BC_X + 3.4, 7.7)]
 rods = mf.Manifold()
-for x, y in CHARGE: rods = rods + zcyl(x, y, CHARGE_D / 2, BC_Z, PCB_BOT + 0.01)
+for x, y in CHARGE: rods = rods + zcyl(x, y, CHARGE_D / 2, BC_Z, PCB_BOT + 0.01) + zcyl(x, y, ROD_RELIEF[0], PCB_BOT - ROD_RELIEF[1], PCB_BOT + 0.01)
 
 B2 = (B1 + houses + ch_house) - cyl_y(RB, Y0, Y1) - cavity - void - pockets - channel - riser - rods - motor_pk
 # motor lid: the motor is wider than the face outline on its side, so it drops in through its own footprint and the
 # part of that opening outside the board cavity is closed by a separate glue-in lid (6_motor_lid). The lid hangs on a
 # 1.0 mm deep lip (0.4 mm into the end walls, 0.3 mm into the outer wall) and its top is flush with the housing.
 LID_CLR = 0.1
-ly0, ly1 = my0 - ml / 2, my0 + ml / 2
+ly0, ly1 = my0 - ml / 2, my0 + ml / 2 + MOTOR_LEAD
 lid_hole = box(mx0, mx1, ly0, ly1, PCB_BOT - 0.01, CEIL + 1) + box(mx0, mx1 + 0.3, ly0 - 0.4, ly1 + 0.4, CEIL - 1.0, CEIL + 1)
 B2 = B2 - lid_hole
 lid = (box(mx0, mx1 - LID_CLR, ly0 + LID_CLR, ly1 - LID_CLR, PCB_BOT, CEIL)
@@ -308,7 +310,7 @@ for n, m in (('band', band), ('face_plate', face), ('gems', gems), ('lens', lens
     check(r.is_watertight, '%s STL is a clean solid (%d bodies)' % (n, len(r.split(only_watertight=False))))
 json.dump({'variant': VARIANT, 'board': list(board_poly.exterior.coords), 'ledge': list(ledge_poly.exterior.coords),
            'pcb_bot': PCB_BOT, 'pcb_t': PCB_T, 'top_h': TOP_H, 'bc': [BC_X, BC_Z], 'rb': RB, 'skin': SKIN,
-           'battery_under_board': VARIANT == 'A', 'battery': [BAT[0] + 2 * BAT_CLR, BAT[1] + 2 * BAT_CLR], 'motor_pocket': [mx0, mx1, my0 - ml / 2, my0 + ml / 2], 'motor': [mx0 + MOTOR_CLR, mx1 - MOTOR_CLR, my0 - MOTOR[1] / 2, my0 + MOTOR[1] / 2, mfloor, mfloor + MOTOR[2]],
-           'magnet': [BC_X + MAG_XY[0], MAG_XY[1], MAG[0], MAG_Z[0], MAG_Z[1]], 'charge': CHARGE, 'riser': [rx, float(np.mean(CH_Y))],
+           'battery_under_board': VARIANT == 'A', 'battery': [BAT[0] + 2 * BAT_CLR, BAT[1] + 2 * BAT_CLR], 'motor_pocket': [mx0, mx1, my0 - ml / 2, my0 + ml / 2 + MOTOR_LEAD], 'motor': [mx0 + MOTOR_CLR, mx1 - MOTOR_CLR, my0 - MOTOR[1] / 2, my0 + MOTOR[1] / 2, mfloor, mfloor + MOTOR[2]],
+           'magnet': [BC_X + MAG_XY[0], MAG_XY[1], MAG[0], MAG_Z[0], MAG_Z[1]], 'motor_house': [list(HOUSE), [2 * BC_X - HOUSE[1], 2 * BC_X - HOUSE[0], *HOUSE[2:]]], 'charge': CHARGE, 'riser': [rx, float(np.mean(CH_Y))],
            'touch_zone': list(TOUCH_ZONE.exterior.coords), 'led': list(LED_XY), 'lens_window': list(window.exterior.coords)}, open(O + 'board.json', 'w'), indent=1)
 sys.exit(0 if ok else 1)

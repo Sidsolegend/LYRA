@@ -88,8 +88,10 @@ tallest of them stands 1.64 mm (from the 3D check).
    - Don't feed 3.3 V into TP_3V3 with no battery: the regulator's output-discharge pulls against it.
    - Later updates go over Bluetooth (`firmware/tools/ota_ring.py`).
 4. **Insulate:** put thin Kapton over the programming pads, then fold the battery under the board.
-5. **Motor:** solder the motor wires to M+ / M−, keep the M+ joint flat (under 1 mm), and put Kapton on the motor's top.
-6. **Charge rods:** solder the 2 mm brass rods onto the charge pads. The ring's 2.1 mm holes are loose, so the solder is what holds them. File the rod ends flush with the finger hole.
+5. **Motor:** solder the motor wires to M+ / M−. Keep **every wire joint under 0.8 mm** tall (stripped copper lying
+   flat on the pad; the M+ joint sits over the motor). Put Kapton on the motor's top. Its leads leave the motor's
+   end into a 1.2 mm space at the end of the pocket and bend straight up to the pads.
+6. **Charge rods:** solder the 2 mm brass rods onto the charge pads. The ring's 2.1 mm holes are loose, so the solder is what holds them. Each hole has a 3.2 mm × 1 mm relief under the board for the solder ring; keep the joint inside it. File the rod ends flush with the finger hole.
 7. **Magnet:** glue the 3 × 1 mm magnet into its hole in the face plate, under the +y gem.
 8. **Into the band:** lower the board with the battery and motor hanging on their wires. The battery goes into
    its pocket under the board, and the motor goes straight down through its slot beside the face. The board
@@ -156,7 +158,8 @@ Assembled view (look only): `RING=v15 python make_lantern_assembled.py` writes `
 | `sim_power.py` | power-up EN timing, 3V3 sag on BLE / motor / boot bursts, motor flyback, LED current, CHRG_N levels, battery ADC, touch signal estimate, battery life, dock charging with the firmware's sleep cycle |
 | `fw_test.cpp` | the real `lyra_touch.h` / `lyra_power.h` on the host (`sim/fw_mock/`): tap / double / long / noise, single-pad mode, charge / FULL detection, reserve, wake reasons, what deep sleep arms |
 | `build_ring.py`, `check_board_3d.py` | ring fit and assembly order; the real board in the ring |
-| `build_dock.py` | dock collisions, twist stop, bayonet slide-in and turn path |
+| `fit_assembly.py` (+ `dump_pads.py`) | the build as it really goes together: hand-soldered parts sitting 0.15 mm high, solder fillets, wire joints, rod solder rings, Kapton, clearance margins against printing tolerance, and the battery / motor leads routed as 0.6 mm wires by a 3D path search |
+| `build_dock.py` | dock collisions, twist stop, sliding the ring on, bayonet slide-in and turn path (fails the run on any of them) |
 
 Numbers marked "(est.)" at the top of `sim_power.py` are typical values, not the exact parts' datasheets. Measure
 them on the first board (the cell's internal resistance matters most) and re-run.

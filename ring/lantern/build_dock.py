@@ -10,7 +10,7 @@
 # Charging contacts: the ring's charge holes (band x = 5.0 / 8.2, y = 9.0, 1.5 mm) are filled
 # with brass pins (1.5 mm rod) that touch the PCB pads and end flush with the bore; two short
 # pogo pins in the peg press on them. Pogo holes below are vertical (parallel to the ring holes).
-import os, re, zipfile, json
+import os, sys, re, zipfile, json
 import numpy as np, trimesh
 from trimesh.creation import box, cylinder
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -100,6 +100,13 @@ if RINGV == 'v1':
     fin = bx(FIN[0], FIN[1], FIN[2], Y_DISC + 1.0, CZ, CZ + PEG_R + 4.5)     # down through the palm opening
 else:
     fin = v15_lugs(FIN[2], Y_DISC + 1.0)
+    # notch the lugs round the ring's motor housings (+0.15 mm): the housings run to y ~8.9 (lead room past the
+    # motor), the lugs keep gripping the band edge from y 8.2 everywhere else
+    _notch = []
+    for hx0, hx1, hy0, hy1, hz0, hz1 in INFO.get('motor_house', []):
+        g = 0.15
+        _notch.append(bx(BCX - hx1 - g, BCX - hx0 + g, hy0 + V15_DY - g, hy1 + V15_DY + g, CZ + BCZ - hz1 - g, CZ + BCZ - hz0 + g))
+    if _notch: fin = trimesh.boolean.difference([fin] + _notch, engine=ENG)
 emblem = load(53); iris = load(54)
 for m in (emblem, iris):
     m.apply_scale(2 * (PEG_R - 0.3) / 33.5)                               # emblem ring fits the peg end
@@ -263,8 +270,8 @@ if RINGV == 'v15':
     _plug_only = lambda m: trimesh.boolean.intersection([m, bx(-30, 30, Y_DISC - 0.01, Y_DISC + 40, -30, 30)], engine=ENG)
     print('v1.5 joint: plug r %.1f x %.2f long, socket floor -> back %.2f mm (pin collar seats on the back face), pogo tips %.2f proud, '
           'compressed %.2f when locked' % (PLUG_R, PLUG_LEN, SEAT, PIN_STICK, PIN_STICK - 0.3))
-    print('  bayonet path (slide in at -90 deg, turn to lock): peg plug worst overlap %.3f mm3, display plug %.3f mm3'
-          % (path_hits(_plug_only(peg_part)), path_hits(_plug_only(display))))
+    BAYONET = (path_hits(_plug_only(peg_part)), path_hits(_plug_only(display)))
+    print('  bayonet path (slide in at -90 deg, turn to lock): peg plug worst overlap %.3f mm3, display plug %.3f mm3' % BAYONET)
     _bp = [(r * np.cos(a), r * np.sin(a)) for r, a, _ in CONTACTS]
     print('  contacts (locked): ' + ', '.join('%s r %.1f' % (n, r) for r, a, n in CONTACTS) +
           ' | pogo sweep never crosses another rod: %s' % all(abs(r1 - r2) > 1.0 + 0.45 for i, (r1, _, _) in enumerate(CONTACTS) for (r2, _, _) in CONTACTS[i + 1:]))
@@ -307,3 +314,22 @@ for a, (n, o, idx, t) in zip(ax, [((1, 0, 0), (0, 0, 0), (1, 2), 'side (x=0): la
             for e in s.discrete: a.plot(e[:, idx[0]], e[:, idx[1]], c + '-', lw=.8)
     a.invert_yaxis(); a.set_aspect('equal'); a.grid(alpha=.3); a.set_title(t)
 plt.tight_layout(); plt.savefig(os.path.join(OUT, 'dock_fit.png'), dpi=90)
+
+# slide-on: the ring goes onto the peg from its tip and slides to the stop; nothing may block it on the way
+SLIDE = 0.0
+if RINGV == 'v15':
+    for _dy in np.arange(-(2 * RING_HALF + 2.0), 0.01, 0.5):
+        _r = ring.copy(); _r.apply_translation([0, _dy, 0])
+        _h = trimesh.boolean.intersection([dock, _r], engine=ENG); SLIDE = max(SLIDE, _h.volume if len(_h.faces) else 0.0)
+    print('slide-on (ring from the peg tip to the stop, 0.5 mm steps): worst overlap %.3f mm3' % SLIDE)
+
+# exit status for sim/run_all.sh: any collision, a twist stop that doesn't hold, or a blocked bayonet = failure
+_bad = []
+if hit_v > 0.01: _bad.append('docked ring hits the dock (%.3f mm3)' % hit_v)
+if not (lock_deg and lock_deg < tol_deg): _bad.append('twist stop does not hold the ring on the charge rods')
+for _nm, _h in (('ring vs peg', hp), ('ring vs centre', hc), ('peg vs centre', hpc), ('display vs centre', hdc)):
+    if len(_h.faces) and _h.volume > 0.01: _bad.append('%s overlap %.3f mm3' % (_nm, _h.volume))
+if RINGV == 'v15' and max(BAYONET) > 0.01: _bad.append('bayonet path blocked')
+if SLIDE > 0.01: _bad.append('ring blocked while sliding on (%.3f mm3)' % SLIDE)
+print('DOCK RESULT:', 'PASS' if not _bad else 'FAIL - ' + '; '.join(_bad))
+sys.exit(1 if _bad else 0)

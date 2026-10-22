@@ -64,3 +64,4 @@ for k, s in solids.items():
         else: print(f'  {k:10s}: touches only (<0.05 mm)')
     else: print(f'  {k:10s}: clear')
 print('RESULT:', 'PASS - nothing on the real board hits the ring parts' if bad == 0 else f'FAIL - {bad} points collide')
+sys.exit(1 if bad else 0)
