@@ -34,10 +34,12 @@ Dock files for this ring are in `../lantern/v15/`.
 
 | # | Search for | Qty | ~Price | Must be |
 |---|---|---|---|---|
-| 1 | pogo pin, Φ1.5 mm barrel, **H 8.00 mm** (B 2.0 / C 6.0, 2.0 mm stroke), **tail F 2.0 mm** (1.5 not offered; 0.8 works but is fiddly) (e.g. AliExpress seller cltgxdd size table) | 10 | ~$2 | barrel **<= 1.5 mm** (the peg hole is 1.6); its 2.0 mm back collar means it goes in from inside the peg (the pocket gets enlarged in the dock redesign) |
-| 2 | "3 pin magnetic pogo connector" pre-wired (pocket 10.6 x 5.2 x 4.6 per half) | 1-2 | $2-3 | |
+| 1 | pogo pin, Φ1.5 mm barrel, **H 8.00 mm** (B 2.0 / C 6.0, 2.0 mm stroke), **tail F 2.0 mm** (1.5 not offered; 0.8 works but is fiddly) (e.g. AliExpress seller cltgxdd size table) | 10 | ~$2 | barrel **<= 1.5 mm** (the holes are 1.6). Uses 5: 2 in the peg (ring charge contacts), 3 in the socket (peg joint) |
+| 2 | ~~"3 pin magnetic pogo connector"~~ **not used**: ~20 mm long, can't fit the 24 mm centre disc. The peg joint is pogo pins + a twist lock instead | - | - | |
 | 3 | "A3144 hall sensor" | 5 | ~$1 | |
-| 4 | "USB-C breakout screw terminal" | 1 | $1-2 | |
+| 4 | "USB-C breakout screw terminal", **2-pin** (with 5.1k CC resistors) | 1 | $1-2 | |
+
+The peg joint also uses 3 more pieces of the **2 mm brass rod** (3.5 mm long each), glued flush into the plug end.
 
 **Not P100 test probes:** they're 33 mm long. The pogo hole plus the wire pocket in the v1.5 peg is only
 ~14.5 mm deep. The pin's tip must stand 0.6-1.1 mm above the peg surface (it sits 0.27 mm below the ring bore).

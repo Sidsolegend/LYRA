@@ -45,8 +45,12 @@ CHARGE = [(5.0, 9.0, '+'), (8.2, 9.0, '-')]   # band coords of the ring's charge
 if RINGV == 'v15':                           # board pads: TP_CHGP (+) at board x = bc + 3.4, TP_CHGN (-) at bc - 3.4; face down flips x
     (gx, gy), (px, py) = INFO['charge']
     CHARGE = [(-(px - BCX), py + V15_DY, '+'), (-(gx - BCX), gy + V15_DY, '-')]
-POGO_D, POGO_DEPTH = 1.6, 9.0                 # bore for a short 1.5 x 10 mm pogo pin (NOT a 33 mm P100: hole + tail pocket is ~14.5 mm): FDM holes print
-                                              # ~0.1-0.2 mm small, so 1.6 -> snug; glue the barrel in
+POGO_D, POGO_DEPTH = 1.6, 9.0                 # barrel bore (FDM holes print ~0.1-0.2 small, so 1.6 -> snug on the 1.5 barrel)
+# v1.5 pogo pin (AliExpress cltgxdd size table): barrel 1.5, H 8.0 tip -> collar bottom, collar 2.0 x ~0.5, tail 2.0.
+# The 2.0 collar can't pass the 1.6 bore, so each pin drops in tip-first from the peg's back through an ACCESS
+# hole and sits on a step; fill the hole with epoxy after soldering (it also backs the pin up against the ring).
+PIN_H, PIN_D, PIN_STICK, ACCESS_D = 8.0, 0.5, 0.8, 2.4   # stick = tip above the peg surface (0.57-1.07 needed)
+WIRE_R = 1.9                                  # wire channels: 3 x 24 AWG (the magnetic connector's leads) bundle ~3.4 mm
 FIN = (-7.2, 7.2, 6.3) if RINGV == 'v1' else (-7.2, 7.2, 8.2)     # key fin (v15: start set from the band below): x0, x1, start Y (runs to the stop) - passes through the open
                            # palm side of the band (8 mm long there), so the ring can only sit face-up; 6.3 = 0 collision, stops twist at +-4 deg
 
@@ -111,11 +115,16 @@ pins = []
 for x, y, pol in CHARGE:
     z_bore = CZ - np.sqrt(BORE_R ** 2 - x ** 2)          # where the ring's hole meets the bore
     z_peg = CZ - np.sqrt(PEG_R ** 2 - x ** 2)            # peg surface under it
-    cuts.append(zcyl(x, y, POGO_D / 2, z_peg - 0.5, z_peg + POGO_DEPTH))
+    if RINGV == 'v1':
+        cuts.append(zcyl(x, y, POGO_D / 2, z_peg - 0.5, z_peg + POGO_DEPTH))
+    else:
+        seat = z_peg - PIN_STICK + (PIN_H - PIN_D)          # collar's tip-side face rests here
+        cuts.append(zcyl(x, y, POGO_D / 2, z_peg - 0.5, seat))
+        cuts.append(zcyl(x, y, ACCESS_D / 2, seat, CZ + PEG_R + 1.0))   # collar seat + insertion hole out the peg's back
     pins.append((x, y, pol, round(z_peg - z_bore, 2)))
 _xs = [c[0] for c in CHARGE]; _y = CHARGE[0][1]
 cuts.append(bx(min(_xs) - 1.0, max(_xs) + 1.3, _y - 1.0, _y + 1.0, CZ - 2.0, CZ + 5.5))   # pocket joining the pogo tails
-cuts.append(ycyl(1.6, _y, Y_DISC + 13.0, x=(6.0 if RINGV == 'v1' else max(_xs)), z=CZ + 3.0, sections=32))  # wire channel into the lantern
+cuts.append(ycyl(1.6 if RINGV == 'v1' else WIRE_R, _y, Y_DISC + 13.0, x=(6.0 if RINGV == 'v1' else max(_xs)), z=CZ + 3.0, sections=32))  # wire channel into the lantern
 # hall-sensor pocket right behind the emblem (feels the ring's gem-04 magnet when you press the
 # worn ring to the emblem -> lantern plays the "charge" show) + its wire channel back along the peg
 HALL = (5.0, 4.5, 3.5)     # pocket x, y, z (fits an A3144-style TO-92 or a tiny SMD hall board)
@@ -154,7 +163,8 @@ print('key fin stops ring twist at +-%s deg (contacts stay on the brass pins up 
       % (lock_deg, tol_deg, 'OK' if lock_deg and lock_deg < tol_deg else 'TOO LOOSE'))
 for x, y, pol, gap in pins:
     print(f'pogo {pol}: band x {x}, y {y}: peg surface is {gap} mm below the ring bore -> brass pin ends flush with the bore,'
-          f' pogo plunger must stick out {gap + 0.3:.2f}-{gap + 0.8:.2f} mm')
+          f' pogo plunger must stick out {gap + 0.3:.2f}-{gap + 0.8:.2f} mm'
+          + (f' (v1.5 pin seated: {PIN_STICK:.2f} mm, compressed {PIN_STICK - gap:.2f} mm of its 2.0 stroke when docked)' if RINGV != 'v1' else ''))
 PAD_Z = -14.37 if RINGV == 'v1' else CZ + BCZ - INFO['pcb_bot']
 print('brass pin lengths (bore -> PCB pad at z %.2f): ' % PAD_Z + ', '.join(
     f'{pol} {abs((CZ - np.sqrt(BORE_R ** 2 - x ** 2)) - PAD_Z):.2f} mm' for x, y, pol in CHARGE))
@@ -173,7 +183,7 @@ peg_part = trimesh.boolean.intersection([dock, bx(-30, 30, Y_TIP - 5, Y_DISC, -3
 plug = trimesh.boolean.difference([ycyl(PLUG_R, Y_DISC, Y_DISC + PLUG_LEN), bx(-10, 10, Y_DISC - 1, Y_DISC + PLUG_LEN + 1, CZ + FLAT, CZ + 10)], engine=ENG)
 peg_part = trimesh.boolean.union([peg_part, plug], engine=ENG)
 peg_cuts = [bx(-MAG[0] / 2, MAG[0] / 2, Y_DISC + PLUG_LEN - MAG[2], Y_DISC + PLUG_LEN + 1, CZ - MAG[1] / 2, CZ + MAG[1] / 2),
-            ycyl(1.4, 9.0, Y_DISC + PLUG_LEN - MAG[2] + 0.5, x=0.0, z=CZ, sections=24)]   # wires: pogo/hall pocket -> connector
+            ycyl(1.4 if RINGV == 'v1' else WIRE_R, 9.0, Y_DISC + PLUG_LEN - MAG[2] + 0.5, x=0.0, z=CZ, sections=24)]   # wires: pogo/hall pocket -> connector
 peg_part = trimesh.boolean.difference([peg_part] + peg_cuts, engine=ENG)
 center_part = trimesh.boolean.intersection([dock, bx(-30, 30, Y_DISC, Y_DISC + 40, -30, 30)], engine=ENG)
 # DISPLAY PLUG: the flat lantern emblem (original emblem ring at 60 %) on a keyed plug. It goes in
@@ -191,11 +201,73 @@ display = trimesh.boolean.union([flat, disp_plug], engine=ENG)
 sock_cuts = [trimesh.boolean.difference([ycyl(PLUG_R + SOCK_CLR, Y_STOP - 3, Y_DISC + PLUG_LEN + 0.3),
                                          bx(-10, 10, Y_STOP - 4, Y_DISC + PLUG_LEN + 1, CZ + FLAT + SOCK_CLR, CZ + 10)], engine=ENG),
              bx(-MAG[0] / 2, MAG[0] / 2, Y_DISC + PLUG_LEN, Y_DISC + PLUG_LEN + MAG[2], CZ - MAG[1] / 2, CZ + MAG[1] / 2),
-             ycyl(1.6, Y_DISC + PLUG_LEN + MAG[2] - 0.5, Y_DISC + 14.0, x=0.0, z=CZ, sections=24),
+             ycyl(1.6 if RINGV == 'v1' else WIRE_R, Y_DISC + PLUG_LEN + MAG[2] - 0.5, Y_DISC + 14.0, x=0.0, z=CZ, sections=24),
              ycyl(PEG_R + 0.2, Y_STOP - 1, Y_DISC, sections=128),                       # room for the peg
              (bx(FIN[0] - 0.2, FIN[1] + 0.2, Y_STOP - 1, Y_DISC, CZ, CZ + PEG_R + 4.7) if RINGV == 'v1'
               else v15_lugs(Y_STOP - 1, Y_DISC, grow=0.2))]     # and its fin / lugs
 center_part = trimesh.boolean.difference([center_part] + sock_cuts, engine=ENG)
+if RINGV == 'v15':
+    # v1.5 joint: POGO CONTACTS + QUARTER-TURN BAYONET (the magnetic connector bought for it is ~20 mm long and
+    # can't fit the 24 mm centre disc). Plug end: three 2.0 mm brass rods, flush, at radius 0 (GND), 2.6 (5 V) and
+    # 5.0 (hall OUT). Socket floor: three pogo pins (same as the ring's) at the same spots, pushed in tip-first from
+    # the back so their collars seat on the back face. Each pogo only sweeps its own radius while the peg turns, so
+    # it never touches another rod; GND (centre) makes first. Push in with the nubs at +-90 deg, turn 90 deg to lock.
+    from shapely.geometry import Polygon
+    def sector(r0, r1, a0, a1, y0, y1, n=24):
+        aa = np.linspace(a0, a1, n)
+        poly = [(r1 * np.cos(t), r1 * np.sin(t)) for t in aa] + [(r0 * np.cos(t), r0 * np.sin(t)) for t in aa[::-1]]
+        m = trimesh.creation.extrude_polygon(Polygon(poly), y1 - y0)
+        m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); m.apply_translation([0, y1, CZ]); return m
+    PLUG_R = 7.0
+    Y_BACK = center.bounds[1, 1]                                  # socket part's back face
+    SEAT = PIN_H - PIN_D - PIN_STICK                              # floor -> back face, so the pin collar seats on the back
+    Y_FLOOR = Y_BACK - SEAT; PLUG_LEN = Y_FLOOR - 0.3 - Y_DISC
+    CONTACTS = [(0.0, 0.0, 'GND'), (2.6, 0.0, '5V'), (5.0, np.pi, 'HALL')]   # radius, angle (locked), signal
+    NUB_A = (0.0, np.pi); NUB_W, NUB_H = np.radians(18), 1.0               # nubs: 18 deg wide, 1.0 mm proud
+    NY0, NY1 = Y_DISC + PLUG_LEN - 2.2, Y_DISC + PLUG_LEN - 0.7           # nub span along the axis
+    TURN = np.pi / 2                                                       # enter at -90 deg, turn +90 deg to lock
+    def plug_body(r, y0, y1):
+        m = trimesh.boolean.union([ycyl(r, y0, y1)] + [sector(r - 0.5, PLUG_R + NUB_H, a - NUB_W / 2, a + NUB_W / 2, NY0, NY1) for a in NUB_A], engine=ENG)
+        return m
+    peg_part = trimesh.boolean.intersection([dock, bx(-30, 30, Y_TIP - 5, Y_DISC, -30, 30)], engine=ENG)
+    peg_part = trimesh.boolean.union([peg_part, plug_body(PLUG_R, Y_DISC, Y_DISC + PLUG_LEN)], engine=ENG)
+    ROD_L = 3.0
+    peg_cuts = [ycyl(WIRE_R, 9.0, Y_DISC, x=0.0, z=CZ, sections=24),                 # wires: pogo/hall pocket -> plug
+                ycyl(5.6, Y_DISC - 3.0, Y_DISC + PLUG_LEN - ROD_L, sections=64)]     # wire cavity behind the rods
+    for r, a, _ in CONTACTS:
+        peg_cuts.append(ycyl(1.05, Y_DISC + PLUG_LEN - ROD_L - 0.5, Y_DISC + PLUG_LEN + 1, x=r * np.cos(a), z=CZ + r * np.sin(a), sections=32))
+    peg_part = trimesh.boolean.difference([peg_part] + peg_cuts, engine=ENG)
+    G = 0.3                                                                  # nub / slot clearance
+    sock_cuts = [ycyl(PLUG_R + SOCK_CLR, Y_STOP - 3, Y_FLOOR)]
+    for a in NUB_A:
+        ae = a - TURN
+        sock_cuts.append(sector(PLUG_R - 0.5, PLUG_R + NUB_H + G, ae - NUB_W / 2 - G / PLUG_R, ae + NUB_W / 2 + G / PLUG_R, Y_STOP - 3, NY1 + G))   # entry slot
+        sock_cuts.append(sector(PLUG_R - 0.5, PLUG_R + NUB_H + G, ae - NUB_W / 2 - G / PLUG_R, a + NUB_W / 2 + G / PLUG_R, NY0 - 0.1, NY1 + G))      # turn groove, ends at the lock stop
+    for r, a, _ in CONTACTS:                                                  # pogo bores, through to the back face
+        sock_cuts.append(ycyl(POGO_D / 2, Y_FLOOR - 0.5, Y_BACK + 1, x=r * np.cos(a), z=CZ + r * np.sin(a), sections=32))
+    center_part = trimesh.boolean.intersection([dock, bx(-30, 30, Y_DISC, Y_DISC + 40, -30, 30)], engine=ENG)
+    center_part = trimesh.boolean.difference([center_part] + sock_cuts, engine=ENG)
+    disp_plug = plug_body(PLUG_R - DISP_CLR + SOCK_CLR - 0.25, Y_DISC - 0.5, Y_DISC + PLUG_LEN - 1.0)   # stops short of the pogo tips
+    display = trimesh.boolean.union([flat, disp_plug], engine=ENG)
+    # assembly path: peg turned back 90 deg slides in, then turns to the lock; display plug the same
+    # (a rotation of t about +y moves a point at angle a in the (x, z) plane to a - t: entry = rotate by +TURN)
+    def path_hits(part):
+        worst = 0.0
+        for dy in np.arange(-PLUG_LEN - 1.0, 0.01, 0.5):
+            m = part.copy(); m.apply_transform(trimesh.transformations.rotation_matrix(TURN, [0, 1, 0], [0, 0, CZ])); m.apply_translation([0, dy, 0])
+            h = trimesh.boolean.intersection([m, center_part], engine=ENG); worst = max(worst, h.volume if len(h.faces) else 0)
+        for t in np.linspace(TURN, 0, 10):
+            m = part.copy(); m.apply_transform(trimesh.transformations.rotation_matrix(t, [0, 1, 0], [0, 0, CZ]))
+            h = trimesh.boolean.intersection([m, center_part], engine=ENG); worst = max(worst, h.volume if len(h.faces) else 0)
+        return worst
+    _plug_only = lambda m: trimesh.boolean.intersection([m, bx(-30, 30, Y_DISC - 0.01, Y_DISC + 40, -30, 30)], engine=ENG)
+    print('v1.5 joint: plug r %.1f x %.2f long, socket floor -> back %.2f mm (pin collar seats on the back face), pogo tips %.2f proud, '
+          'compressed %.2f when locked' % (PLUG_R, PLUG_LEN, SEAT, PIN_STICK, PIN_STICK - 0.3))
+    print('  bayonet path (slide in at -90 deg, turn to lock): peg plug worst overlap %.3f mm3, display plug %.3f mm3'
+          % (path_hits(_plug_only(peg_part)), path_hits(_plug_only(display))))
+    _bp = [(r * np.cos(a), r * np.sin(a)) for r, a, _ in CONTACTS]
+    print('  contacts (locked): ' + ', '.join('%s r %.1f' % (n, r) for r, a, n in CONTACTS) +
+          ' | pogo sweep never crosses another rod: %s' % all(abs(r1 - r2) > 1.0 + 0.45 for i, (r1, _, _) in enumerate(CONTACTS) for (r2, _, _) in CONTACTS[i + 1:]))
 def clean(m):                              # drop boolean slivers (< 1 mm3) so each STL is one printable solid
     parts = [b for b in m.split(only_watertight=False) if abs(b.volume) > 1.0]
     return trimesh.util.concatenate(parts) if len(parts) > 1 else parts[0]

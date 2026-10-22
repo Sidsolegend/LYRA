@@ -136,6 +136,17 @@ Assembled view (look only): `RING=v15 python make_lantern_assembled.py` writes `
 - Charge pins at x ±3.4, y 7.7.
 - Two lugs stop the ring twisting (±5°; the 2 mm rods allow ±5.8°).
 - Zero collisions.
+- **Ring charge pogos (in the peg):** each pin drops in tip-first through an access hole in the peg's back and sits
+  on a step, with its tip 0.8 mm proud. Solder its wire first, then fill the hole with epoxy.
+- **Peg joint: pogo contacts + quarter-turn bayonet.** The magnetic connector can't fit the 24 mm centre disc.
+  - Plug end: three 2 mm brass rods (3.5 mm long), glued flush: GND in the centre, 5 V at 2.6 mm out, hall
+    signal at 5.0 mm out (opposite side).
+  - Socket floor: three pogo pins at the same spots, pushed in tip-first from the back, so their collars seat on
+    the back face. Epoxy them there.
+  - To fit it: push the peg in turned 90° back, then turn it 90° to lock. Each pogo only sweeps its own radius,
+    so the contacts never cross while turning; GND makes contact first.
+  - The display plug uses the same bayonet.
+  - `build_dock.py` checks the slide-in and turn path for both plugs.
 
 ## Rebuild the ring
 1. `VARIANT=A python3 build_ring.py`
