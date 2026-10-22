@@ -148,6 +148,19 @@ Assembled view (look only): `RING=v15 python make_lantern_assembled.py` writes `
   - The display plug uses the same bayonet.
   - `build_dock.py` checks the slide-in and turn path for both plugs.
 
+## Simulations (`sim/`)
+`bash sim/run_all.sh` runs everything (set `PY=` to a python with `manifold3d`):
+
+| Step | What it covers |
+|---|---|
+| `sim_power.py` | power-up EN timing, 3V3 sag on BLE / motor / boot bursts, motor flyback, LED current, CHRG_N levels, battery ADC, touch signal estimate, battery life, dock charging with the firmware's sleep cycle |
+| `fw_test.cpp` | the real `lyra_touch.h` / `lyra_power.h` on the host (`sim/fw_mock/`): tap / double / long / noise, single-pad mode, charge / FULL detection, reserve, wake reasons, what deep sleep arms |
+| `build_ring.py`, `check_board_3d.py` | ring fit and assembly order; the real board in the ring |
+| `build_dock.py` | dock collisions, twist stop, bayonet slide-in and turn path |
+
+Numbers marked "(est.)" at the top of `sim_power.py` are typical values, not the exact parts' datasheets. Measure
+them on the first board (the cell's internal resistance matters most) and re-run.
+
 ## Rebuild the ring
 1. `VARIANT=A python3 build_ring.py`
 2. `python3 make_print.py`
