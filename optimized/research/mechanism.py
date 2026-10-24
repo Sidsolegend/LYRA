@@ -26,6 +26,9 @@ directly, on the committed data only, with no retraining on the wrist data:
   E6  Within-subject direction. For the three people who used both rigs, the
       sign of each person's peakGyro change predicts the sign of their
       rules-only twist change.
+  E7  Per-participant consistency. Each swap and the fitted rules, scored
+      separately for every one of the ten wrist participants, with an exact
+      sign test across participants.
 
 Usage:
   python3 optimized/research/mechanism.py               # all experiments
@@ -506,6 +509,33 @@ def run_all(bb, wr):
                     "rules_twist_bb": ra, "rules_twist_wr": rb,
                     "predicted_up": kg_s > 1.0, "observed_up": rb > ra})
     R["triad"] = tri
+
+    # ---- E7 per-participant consistency (all ten wrist participants) --------
+    variants = {"rules": rules, "tree separator": cascade("tree", "hand"),
+                "tree pinch gate": cascade("hand", "tree"), "fitted rules": fitted,
+                "hybrid": hybrid}
+    per = []
+    for s in sorted(set(r["subject"] for r in wr)):
+        rows = [r for r in wr if r["subject"] == s]
+        row = {"participant": s}
+        for g in ("TWIST", "PINCH"):
+            row[g] = {k: acc(rows, c, g) for k, c in variants.items()}
+            row[g]["n"] = sum(r["truth"] == g for r in rows)
+        per.append(row)
+    n = len(per)
+
+    def sign_test(k):
+        """Two-sided exact sign test: k of n participants improved."""
+        tail = sum(math.comb(n, i) for i in range(k, n + 1)) / 2 ** n
+        return min(1.0, 2 * tail)
+    wins = {
+        "tree separator (twist)": sum(p["TWIST"]["tree separator"] > p["TWIST"]["rules"] for p in per),
+        "tree pinch gate (pinch)": sum(p["PINCH"]["tree pinch gate"] > p["PINCH"]["rules"] for p in per),
+        "fitted rules (twist)": sum(p["TWIST"]["fitted rules"] > p["TWIST"]["rules"] for p in per),
+        "fitted rules (pinch)": sum(p["PINCH"]["fitted rules"] > p["PINCH"]["rules"] for p in per),
+    }
+    R["per_participant"] = per
+    R["per_participant_wins"] = {k: {"k": v, "n": n, "p": sign_test(v)} for k, v in wins.items()}
     return R
 
 
@@ -596,6 +626,15 @@ def print_text(R):
               f"{p100(t['rules_twist_bb'])} -> {p100(t['rules_twist_wr'])}  "
               f"predicted {'up' if t['predicted_up'] else 'down'}, observed "
               f"{'up' if t['observed_up'] else 'down'}")
+
+    print("\n=== E7 per wrist participant: swap / fitted-rules improvement ===")
+    for p in R["per_participant"]:
+        t, q = p["TWIST"], p["PINCH"]
+        print(f"  {p['participant']}: twist rules {100*t['rules']:.0f} -> sep {100*t['tree separator']:.0f}"
+              f" / fitted {100*t['fitted rules']:.0f} (n={t['n']})   pinch rules {100*q['rules']:.0f}"
+              f" -> gate {100*q['tree pinch gate']:.0f} / fitted {100*q['fitted rules']:.0f} (n={q['n']})")
+    for k, v in R["per_participant_wins"].items():
+        print(f"  {k}: improved in {v['k']}/{v['n']} participants, sign test p = {fmt_p(v['p'])}")
 
 
 def print_markdown(R):

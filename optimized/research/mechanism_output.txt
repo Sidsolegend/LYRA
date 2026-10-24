@@ -60,6 +60,22 @@ Breadboard: 401 windows (me, mama, papa); wrist: 1000 windows (10 subjects)
   B: kg=0.97 ka=0.49  >=700 dps 58.1% -> 40.9%  rules twist 58.1% -> 36.4%  predicted down, observed down
   C: kg=1.14 ka=0.78  >=700 dps 34.6% -> 56.2%  rules twist 19.2% -> 53.1%  predicted up, observed up
 
+=== E7 per wrist participant: swap / fitted-rules improvement ===
+  A: twist rules 36 -> sep 84 / fitted 84 (n=25)   pinch rules 18 -> gate 88 / fitted 59 (n=17)
+  B: twist rules 36 -> sep 91 / fitted 91 (n=22)   pinch rules 11 -> gate 82 / fitted 66 (n=38)
+  C: twist rules 53 -> sep 81 / fitted 84 (n=32)   pinch rules 5 -> gate 71 / fitted 48 (n=21)
+  D: twist rules 23 -> sep 69 / fitted 69 (n=13)   pinch rules 16 -> gate 92 / fitted 68 (n=25)
+  E: twist rules 35 -> sep 65 / fitted 65 (n=26)   pinch rules 18 -> gate 93 / fitted 75 (n=28)
+  F: twist rules 57 -> sep 75 / fitted 75 (n=28)   pinch rules 8 -> gate 80 / fitted 60 (n=25)
+  G: twist rules 25 -> sep 67 / fitted 67 (n=12)   pinch rules 15 -> gate 92 / fitted 62 (n=26)
+  H: twist rules 40 -> sep 78 / fitted 78 (n=40)   pinch rules 7 -> gate 78 / fitted 63 (n=27)
+  I: twist rules 25 -> sep 71 / fitted 71 (n=24)   pinch rules 14 -> gate 71 / fitted 57 (n=28)
+  J: twist rules 25 -> sep 69 / fitted 69 (n=16)   pinch rules 11 -> gate 84 / fitted 63 (n=19)
+  tree separator (twist): improved in 10/10 participants, sign test p = 0.002
+  tree pinch gate (pinch): improved in 10/10 participants, sign test p = 0.002
+  fitted rules (twist): improved in 10/10 participants, sign test p = 0.002
+  fitted rules (pinch): improved in 10/10 participants, sign test p = 0.002
+
 **Table 7.** Component swap (2×2), wrist data. Each cell changes only the twist/pinch separator and/or the pinch gate; stage 1 is identical.
 
 | Twist/pinch separator | Pinch gate | Twist (wrist) | Pinch (wrist) | NONE rejected (wrist) |
