@@ -12,6 +12,8 @@ face, battery hidden under the board (layout A).
 | face above the finger | 7.9 mm | 7.7 mm |
 | under the palm | 1.4 mm | 2.0 mm |
 
+**Before ordering: run the tests in `TESTING.md`** (prints, touch, IMU, cell, motor, soldering).
+
 ## Order (JLCPCB, ~$58 total)
 Upload the files from `kicad/jlc/`:
 
@@ -115,6 +117,7 @@ tallest of them stands 1.64 mm (from the 3D check).
 | 6_motor_lid_PRINT | flat top on the bed, no supports (small: 3.0 x 12.6 x 2.7 mm) |
 | t2_board_dummy_tallest_parts | 1.0 mm board + 1.54 mm tallest-part envelope |
 | t3_battery_dummy_301012, t4_motor_dummy | stand-ins |
+| t5_hole_test_v15 | brass rod 2.0 / 2.1 / 2.2, pogo 1.5 / 1.6 / 1.7, magnet 3.1 / 3.2 / 3.3 (see `TESTING.md`) |
 
 There's 3.3 mm of plastic over the touch pad (diffuser + lens). Test the v1 `b1` touch coupon (3.3 mm) with a
 TTP223 module first. The board has no sensitivity capacitor, so it's already at full sensitivity: if 3.3 mm is

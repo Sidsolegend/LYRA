@@ -36,6 +36,13 @@ for V in 'AB':
     out['t2_board_dummy_tallest_parts'] = trimesh.util.concatenate([plate, tops])
     out['t3_battery_dummy_301012'] = bx(0, 10, 0, 12, 0, 3.0)
     out['t4_motor_dummy_4.5x4.5x11.6'] = bx(0, 4.5, 0, 11.6, 0, 4.5)
+    # t5 hole test (v1.5 sizes), left to right: brass rod 2.0 / 2.1 / 2.2 (ring uses 2.1), pogo barrel 1.5 / 1.6 / 1.7
+    # (dock uses 1.6), magnet pockets 3.1 / 3.2 / 3.3 x 1.1 deep (face plate uses 3.3). One notch on the rod end.
+    from trimesh.creation import cylinder
+    plate = bx(0, 46, 0, 10, 0, 4.5); cuts = [bx(-0.1, 1.0, 4.5, 5.5, -0.1, 4.6)]
+    for k, (d, depth) in enumerate([(2.0, 5), (2.1, 5), (2.2, 5), (1.5, 5), (1.6, 5), (1.7, 5), (3.1, 1.1), (3.2, 1.1), (3.3, 1.1)]):
+        c = cylinder(radius=d / 2, height=depth + 0.2, sections=64); c.apply_translation([3 + k * 5, 5, 4.5 - depth / 2 + 0.1 if depth < 5 else 2.25]); cuts.append(c)
+    out['t5_hole_test_v15'] = trimesh.boolean.difference([plate] + cuts, engine=ENG)
     for k, m in out.items():
         m = bed(m); m.export(os.path.join(dst, k + '.stl'))
         print('%s  %-34s %s mm  %.1f g' % (V, k, np.round(m.extents, 1), abs(m.volume) / 1000 * 1.24))
