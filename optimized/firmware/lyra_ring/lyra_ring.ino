@@ -17,7 +17,8 @@
 //                     pad or a knock. On the dock: sleeps after 1 min, checks in every 2 min.
 //   LED / motor       glow + tick on every gesture/touch, charge-up show on command.
 //
-// BLE "LYRA-RING" (Nordic-UART style, 6E4002xx): newline-terminated text.
+// BLE "LYRA-RING" (Nordic-UART style, 6E4002xx): newline-terminated text, up to two hosts
+// at once (e.g. phone + lyra_glasses); every notify goes to all subscribed hosts.
 //   ring -> host (TX notify):  HELLO <pct> <CHG|DIS>   EVT <gesture>   TOUCH <event>
 //                              BAT <pct> <CHG|DIS|FULL>   KNOCK <pct>   FULL
 //   host -> ring (RX write):   SHOW CHARGEUP | BUZZ | FIND | BAT? | CLUTCH 1|0 | SLEEP
@@ -102,10 +103,16 @@ void sendBattery(const char* tag) {
   send(b);
 }
 
+// Up to MAX_HOSTS at once (phone/lantern + glasses): keep advertising until the second host
+// joins. NimBLE updates the connected count before either callback runs.
+static constexpr uint8_t MAX_HOSTS = 2;
 class ServerCB : public NimBLEServerCallbacks {
-  void onConnect(NimBLEServer* s, NimBLEConnInfo& c) override { clientConnected = true; }
+  void onConnect(NimBLEServer* s, NimBLEConnInfo& c) override {
+    clientConnected = true;
+    if (s->getConnectedCount() < MAX_HOSTS) NimBLEDevice::startAdvertising();
+  }
   void onDisconnect(NimBLEServer* s, NimBLEConnInfo& c, int reason) override {
-    clientConnected = false; NimBLEDevice::startAdvertising();
+    clientConnected = s->getConnectedCount() > 0; NimBLEDevice::startAdvertising();
   }
 };
 class RxCB : public NimBLECharacteristicCallbacks {
