@@ -1,0 +1,94 @@
+Breadboard: 401 windows (me, mama, papa); wrist: 1000 windows (10 subjects)
+
+=== Baselines (deployed constants, recomputed from raw features) ===
+  rules   bb: twist 63.1%  pinch 76.9%  flick 99.2%  NONE rejected 93.1%
+  rules   wr: twist 38.2%  pinch 12.2%  flick 98.8%  NONE rejected 96.1%
+  hybrid  bb: twist 94.2%  pinch 89.7%  flick 99.2%  NONE rejected 96.0%
+  hybrid  wr: twist 76.1%  pinch 76.4%  flick 98.8%  NONE rejected 95.0%
+
+=== E1 component swap (2x2): separator x pinch gate ===
+  sep=hand gate=hand  BB twist 63.1% pinch 76.9%  |  WR twist 38.2% pinch 12.2%  NONE 96.1%
+  sep=hand gate=tree  BB twist 63.1% pinch 94.9%  |  WR twist 38.2% pinch 83.1%  NONE 68.2%
+  sep=tree gate=hand  BB twist 87.4% pinch 76.9%  |  WR twist 76.1% pinch 12.2%  NONE 97.7%
+  sep=tree gate=tree  BB twist 87.4% pinch 94.9%  |  WR twist 76.1% pinch 77.2%  NONE 81.4%
+  deployed tree, deployed                             WR twist 76.1% pinch 76.4%
+  deployed tree, root -> rules' peakGyro<700          WR twist 38.2% pinch 82.3%
+  deployed tree, pinch leaf -> rules' accelStd>=0.40  WR twist 76.1% pinch 12.2%
+  rules -> tree separator    TWIST 38.2% -> 76.1%  McNemar b=0 c=90 p=< 0.0001  subject-bootstrap CI [+31.1, +45.1] pts
+  rules -> tree separator    PINCH 12.2% -> 12.2%  McNemar b=0 c=0 p=1.000  subject-bootstrap CI [+0.0, +0.0] pts
+  rules -> tree pinch gate   PINCH 12.2% -> 83.1%  McNemar b=0 c=180 p=< 0.0001  subject-bootstrap CI [+67.1, +73.9] pts
+  rules -> tree pinch gate   TWIST 38.2% -> 38.2%  McNemar b=0 c=0 p=1.000  subject-bootstrap CI [+0.0, +0.0] pts
+  tree -> rules root         TWIST 76.1% -> 38.2%  McNemar b=90 c=0 p=< 0.0001  subject-bootstrap CI [-45.1, -31.1] pts
+  tree -> rules pinch leaf   PINCH 76.4% -> 12.2%  McNemar b=163 c=0 p=< 0.0001  subject-bootstrap CI [-69.0, -59.5] pts
+
+=== E2 same rule structure, Gini-fitted thresholds: separator 546.95 dps (hand 700), gate 0.275 g (hand 0.40) ===
+  BB twist 91.3% pinch 84.6% NONE 87.1% | WR twist 76.5% pinch 62.6% NONE 84.5%
+  TWIST: rules 38.2% -> fitted 76.5%  McNemar p=< 0.0001  CI [+31.7, +45.2]
+  PINCH: rules 12.2% -> fitted 62.6%  McNemar p=< 0.0001  CI [+46.6, +53.5]
+
+=== E3 critical gain k* vs observed gain ===
+  Rules        twist/pinch separator  peakGyro      thr  700.000 k*=0.92 obs=0.92 predict FAIL  pass 67.0% -> 45.4%
+  Rules        pinch gate             accelStd      thr    0.400 k*=0.85 obs=0.69 predict FAIL  pass 78.2% -> 13.0%
+  Tree         root, twist side       durationCount thr   18.500 k*=0.53 obs=1.00 predict hold  pass 87.4% -> 82.4%
+  Tree         root, pinch side       durationCount thr   18.500 k*=2.64 obs=1.86 predict hold  pass 98.7% -> 86.2%
+  Tree         twist floor            peakGyro      thr  422.050 k*=0.56 obs=0.92 predict hold  pass 97.1% -> 87.4%
+  Tree         pinch noise cap        accelStd      thr    0.692 k*=1.47 obs=0.69 predict hold  pass 98.7% -> 100.0%
+  Fitted rules twist/pinch separator  peakGyro      thr  546.950 k*=0.72 obs=0.92 predict hold  pass 95.1% -> 83.6%
+  Fitted rules pinch gate             accelStd      thr    0.275 k*=0.58 obs=0.69 predict hold  pass 98.7% -> 79.9%
+
+=== E4 replay of observed gain (ka=0.677, kg=0.945) ===
+  rules   simulated twist 55.3% pinch 15.4%   actual wrist twist 38.2% pinch 12.2%
+  hybrid  simulated twist 96.1% pinch 89.7%   actual wrist twist 76.1% pinch 76.4%
+  wrist twists sent to FLICK by stage 1: 17 (twist ratio median 0.74 -> 1.07)
+  ka sweep (rules pinch / hybrid pinch): 0.5:0/91 0.6:8/91 0.7:21/91 0.8:33/91 0.9:60/90 1.0:77/90 1.1:86/83 1.2:88/73 1.3:92/63 1.4:95/59 1.5:96/41 1.6:96/24 1.7:96/19 1.8:96/15
+  kg sweep (rules twist / hybrid twist): 0.6:0/69 0.65:0/77 0.7:0/83 0.75:3/87 0.8:11/92 0.85:26/93 0.9:45/95 0.95:56/96 1.0:63/94 1.05:67/92 1.1:72/90 1.15:77/89 1.2:78/89 1.25:83/88 1.3:85/88
+
+=== E5 learned trees fit on breadboard, scored on wrist ===
+  All nine features            root durationCount BB-LOSO twist 75.7% pinch 79.5% | WR twist 76.1% pinch 76.4% NONE 95.0%
+  Amplitude features only      root peakGyro      BB-LOSO twist 80.6% pinch 84.6% | WR twist 76.5% pinch 70.1% NONE 83.3%
+  Non-amplitude features only  root durationCount BB-LOSO twist 75.7% pinch 78.2% | WR twist 76.5% pinch 76.4% NONE 82.6%
+  All but durationCount        root peakGyro      BB-LOSO twist 70.9% pinch 73.1% | WR twist 74.4% pinch 77.2% NONE 82.2%
+  300 bootstrap trees, roots {'durationCount': 255, 'peakGyro': 45}
+    WR TWIST: median 76.1%, 5th pct 75.6%, worst 61.3%  (rules 38.2%)
+    WR PINCH: median 76.4%, 5th pct 46.1%, worst 1.2%  (rules 12.2%)
+    WR NONE: median 82.4%, 5th pct 78.7%, worst 77.5%  (rules 96.1%)
+  gain model predicting each tree's wrist accuracy: Spearman pinch 0.62, twist 0.23
+  pinch < 50%: predicted 9, actual 21, both 9; agreement 288/300
+
+=== E6 within-subject: sign of peakGyro change predicts rules-twist change ===
+  A: kg=0.85 ka=0.67  >=700 dps 91.3% -> 40.0%  rules twist 91.3% -> 36.0%  predicted down, observed down
+  B: kg=0.97 ka=0.49  >=700 dps 58.1% -> 40.9%  rules twist 58.1% -> 36.4%  predicted down, observed down
+  C: kg=1.14 ka=0.78  >=700 dps 34.6% -> 56.2%  rules twist 19.2% -> 53.1%  predicted up, observed up
+
+**Table 7.** Component swap (2×2), wrist data. Each cell changes only the twist/pinch separator and/or the pinch gate; stage 1 is identical.
+
+| Twist/pinch separator | Pinch gate | Twist (wrist) | Pinch (wrist) | NONE rejected (wrist) |
+|---|---|---|---|---|
+| Rules: peakGyro < 700 | Rules: accelStd ≥ 0.40 | 38.2% | 12.2% | 96.1% |
+| Rules: peakGyro < 700 | Tree: accelStd ≤ 0.692 | 38.2% | 83.1% | 68.2% |
+| Tree: durationCount ≤ 18.5 | Rules: accelStd ≥ 0.40 | 76.1% | 12.2% | 97.7% |
+| Tree: durationCount ≤ 18.5 | Tree: accelStd ≤ 0.692 | 76.1% | 77.2% | 81.4% |
+
+**Table 8.** Rules with fitted thresholds.
+
+| Classifier | Separator | Gate | Twist BB | Pinch BB | Twist wrist | Pinch wrist | NONE wrist |
+|---|---|---|---|---|---|---|---|
+| Rules, hand-set | 700.0 dps | 0.400 g | 63.1% | 76.9% | 38.2% | 12.2% | 96.1% |
+| Rules, Gini-fitted | 547.0 dps | 0.275 g | 91.3% | 84.6% | 76.5% | 62.6% | 84.5% |
+
+**Table 9.** Critical gain per decision boundary.
+
+| Classifier | Boundary | Feature | Threshold | Protected class (BB median) | k* | Observed gain | Predicted | Class kept, BB → wrist |
+|---|---|---|---|---|---|---|---|---|
+| Rules | twist/pinch separator | `peakGyro` >= | 700 | twist (758) | 0.92 | 0.92 | **fails** | 67.0% → 45.4% |
+| Rules | pinch gate | `accelStd` >= | 0.4 | pinch (0.471) | 0.85 | 0.69 | **fails** | 78.2% → 13.0% |
+| Tree | root, twist side | `durationCount` > | 18.5 | twist (35) | 0.53 | 1.00 | holds | 87.4% → 82.4% |
+| Tree | root, pinch side | `durationCount` <= | 18.5 | pinch (7) | 2.64 | 1.86 | holds | 98.7% → 86.2% |
+| Tree | twist floor | `peakGyro` > | 422 | twist (758) | 0.56 | 0.92 | holds | 97.1% → 87.4% |
+| Tree | pinch noise cap | `accelStd` <= | 0.692 | pinch (0.471) | 1.47 | 0.69 | holds | 98.7% → 100.0% |
+| Fitted rules | twist/pinch separator | `peakGyro` >= | 547 | twist (758) | 0.72 | 0.92 | holds | 95.1% → 83.6% |
+| Fitted rules | pinch gate | `accelStd` >= | 0.275 | pinch (0.471) | 0.58 | 0.69 | holds | 98.7% → 79.9% |
+wrote /Users/sidsolegend/Desktop/LYRA/optimized/research/figures/fig5_component_swap.png
+wrote /Users/sidsolegend/Desktop/LYRA/optimized/research/figures/fig6_gain_sweep.png
+wrote /Users/sidsolegend/Desktop/LYRA/optimized/research/figures/fig7_critical_gain.png
+wrote research/mechanism_results.json
