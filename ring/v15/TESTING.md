@@ -7,7 +7,8 @@ I'll fix the design before anything is ordered.
 ## 0. What you need
 - **Have / ordered:** ESP32-C3 SuperMini, Pinecil, 301012 cells, 2 mm brass rod, 30 AWG wire, 3x1 magnets, Kapton,
   TTP223 modules, pogo pins, A3144, USB-C board, multimeter, calipers.
-- **LCSC test-kit order (now):** everything in `PARTS_TO_BUY.md` (TP4054, B5819WS, 1 µF, 10 µF, **motor C2992359**),
+- **LCSC test-kit order (now):** upload `lcsc_test_kit.csv` (below).
+- **What's in it:** everything in `PARTS_TO_BUY.md` (TP4054, B5819WS, 1 µF, 10 µF, **motor C2992359**),
   plus for the test circuits: AO3400A (C20917) x5, 1N4148WS (C2128) x5.
 - **Optional:** an LSM6DSV16X breakout (Adafruit: address 0x6A out of the box; SparkFun: set its ADR jumper to 0x6A).
 - **Print (PLA, 0.2 mm):** everything in `print_A/`, plus the dock's `_PRINT` files in `../lantern/v15/`.
@@ -18,7 +19,7 @@ I'll fix the design before anything is ordered.
 | 1.1 | Wear `t1_profile_slice_wearable` for a few minutes | comfortable; you're happy with the height above the finger |
 | 1.2 | `t5_hole_test_v15`: brass rod in 2.0 / 2.1 / 2.2, pogo pin in 1.5 / 1.6 / 1.7, magnet in 3.1 / 3.2 / 3.3 | the rod slides in **2.1**, the pogo is snug in **1.6**, the magnet presses into **3.3**. If your printer needs a different size, tell me which hole worked |
 | 1.3 | Print the real band (`1_band_PRINT`); drop `t3` (battery dummy), then a **real cell** into the pocket under the board | the real cell, protection board included, drops in flat and doesn't stick up past the pocket's top |
-| 1.4 | Motor dummy `t4`, then the **real motor**, into its slot; glue-in lid `6_motor_lid` in place (not glued) | the motor drops straight in; the lid sits flush with the housing top |
+| 1.4 | Motor dummy `t4`, then the **real motor**, into its slot; glue-in lid `6_motor_lid` in place (not glued). First measure the motor and check how it connects: **wire leads, or spring contacts on a bracket** (my v2 notes say a 4.5 x 4.5 x 11.6 bracket with spring contacts). With spring contacts, solder short 30 AWG wires to the two tabs | the motor drops straight in; the lid sits flush with the housing top; send me its real size and where the contacts / leads are |
 | 1.5 | `t2_board_dummy` onto its ledge with the cell and motor in | the dummy sits flat on the ledge, not rocking |
 | 1.6 | Face plate, diffuser, lens, gems on top (dry fit) | everything seats; the gems are flush with the rims |
 | 1.7 | Brass rods (2 x 4.3 mm) into their holes from the finger side | the rod tops sit level with the ledge under the board; the bottoms are flush with the finger hole (file them) |

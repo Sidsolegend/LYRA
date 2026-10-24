@@ -1,0 +1,10 @@
+LCSC Part Number,Quantity,Description,Used for
+C32574,5,TP4054 charger SOT-23-5,U5 on the ring bottom
+C64886,5,B5819WS Schottky SOD-323,D2 on the ring bottom
+C28323,10,1uF 0805 capacitor,C30 on the ring bottom
+C15850,10,10uF 0805 capacitor,C31 on the ring bottom
+C2992359,3,LCM04084521-B1 vibration motor 3V 80mA,ring motor (low stock)
+C20917,5,AO3400A N-MOSFET SOT-23,motor test circuit (TESTING.md 2.5)
+C2128,5,1N4148WS diode SOD-323,motor test circuit flyback
+C17408,20,100R 0805 resistor,motor test circuit gate resistor
+C17414,20,10k 0805 resistor,motor test circuit gate pull-down
