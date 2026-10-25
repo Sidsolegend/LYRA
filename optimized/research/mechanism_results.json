@@ -2546,6 +2546,142 @@
       "observed_up": true
     }
   ],
+  "lopo_gain": [
+    {
+      "classifier": "Rules",
+      "boundary": "twist/pinch separator",
+      "pred": 0.48543689320388345,
+      "actual": 0.453781512605042
+    },
+    {
+      "classifier": "Rules",
+      "boundary": "pinch gate",
+      "pred": 0.18074904098526146,
+      "actual": 0.12992125984251968
+    },
+    {
+      "classifier": "Tree",
+      "boundary": "root, twist side",
+      "pred": 0.8737864077669903,
+      "actual": 0.8235294117647058
+    },
+    {
+      "classifier": "Tree",
+      "boundary": "root, pinch side",
+      "pred": 0.6153846153846154,
+      "actual": 0.8622047244094488
+    },
+    {
+      "classifier": "Tree",
+      "boundary": "twist floor",
+      "pred": 0.9708737864077669,
+      "actual": 0.8739495798319328
+    },
+    {
+      "classifier": "Tree",
+      "boundary": "pinch noise cap",
+      "pred": 1.0,
+      "actual": 1.0
+    },
+    {
+      "classifier": "Fitted rules",
+      "boundary": "twist/pinch separator",
+      "pred": 0.8543689320388348,
+      "actual": 0.8361344537815126
+    },
+    {
+      "classifier": "Fitted rules",
+      "boundary": "pinch gate",
+      "pred": 0.7718049666868566,
+      "actual": 0.7992125984251969
+    }
+  ],
+  "label_free_gain": {
+    "ka": 0.7167070217917676,
+    "kg": 0.8330269607843137,
+    "boundaries": [
+      {
+        "classifier": "Rules",
+        "boundary": "twist/pinch separator",
+        "k": 0.8330269607843137,
+        "k_star": 0.9232392508572935,
+        "pred_fail": true,
+        "labelled_pred_fail": true,
+        "pred": 0.24271844660194175,
+        "actual": 0.453781512605042
+      },
+      {
+        "classifier": "Rules",
+        "boundary": "pinch gate",
+        "k": 0.7167070217917676,
+        "k_star": 0.8483563096500532,
+        "pred_fail": true,
+        "labelled_pred_fail": true,
+        "pred": 0.24358974358974358,
+        "actual": 0.12992125984251968
+      },
+      {
+        "classifier": "Tree",
+        "boundary": "root, twist side",
+        "k": 1.0,
+        "k_star": 0.5285714285714286,
+        "pred_fail": false,
+        "labelled_pred_fail": false,
+        "pred": 0.8737864077669902,
+        "actual": 0.8235294117647058
+      },
+      {
+        "classifier": "Tree",
+        "boundary": "root, pinch side",
+        "k": 1.0,
+        "k_star": 2.642857142857143,
+        "pred_fail": false,
+        "labelled_pred_fail": false,
+        "pred": 0.9871794871794872,
+        "actual": 0.8622047244094488
+      },
+      {
+        "classifier": "Tree",
+        "boundary": "twist floor",
+        "k": 0.8330269607843137,
+        "k_star": 0.5566473226061724,
+        "pred_fail": false,
+        "labelled_pred_fail": false,
+        "pred": 0.9611650485436893,
+        "actual": 0.8739495798319328
+      },
+      {
+        "classifier": "Tree",
+        "boundary": "pinch noise cap",
+        "k": 0.7167070217917676,
+        "k_star": 1.4676564156945917,
+        "pred_fail": false,
+        "labelled_pred_fail": false,
+        "pred": 1.0,
+        "actual": 1.0
+      },
+      {
+        "classifier": "Fitted rules",
+        "boundary": "twist/pinch separator",
+        "k": 0.8330269607843137,
+        "k_star": 0.7213795832234239,
+        "pred_fail": false,
+        "labelled_pred_fail": false,
+        "pred": 0.7475728155339806,
+        "actual": 0.8361344537815126
+      },
+      {
+        "classifier": "Fitted rules",
+        "boundary": "pinch gate",
+        "k": 0.7167070217917676,
+        "k_star": 0.5832449628844115,
+        "pred_fail": false,
+        "labelled_pred_fail": false,
+        "pred": 0.8205128205128205,
+        "actual": 0.7992125984251969
+      }
+    ]
+  },
   "triad_gain": {
     "accelStd": {
       "TWIST": 0.6074766355140188,

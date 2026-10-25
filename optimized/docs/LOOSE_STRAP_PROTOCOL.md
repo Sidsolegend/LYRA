@@ -26,6 +26,10 @@ accelerometer variance, the two classifiers should swap roles:
      the wrist held only by the strap's friction. The predictions below need a large variance
      increase (about ×1.8 or more) to show the hybrid failing, and a merely loose strap may not get
      there.
+  4. `rot` (added 2026-10-26, before any collection): strap **tight**, but the enclosure rotated
+     about 45–90° around the wrist. This changes **orientation only**.
+  5. `hand` (added 2026-10-26, before any collection): strap **tight** on the **back of the hand**,
+     where the breadboard sat (loop the strap around the palm). This changes **placement only**.
 - **Order:** alternate who starts tight and who starts loose, so fatigue doesn't line up with
   condition.
 - **Reps per condition:** at least 15 each of TWIST, PINCH and FLICK, plus 15 GARBAGE (ordinary
@@ -41,7 +45,7 @@ accelerometer variance, the two classifiers should swap roles:
   ```
   python3 optimized/research/loose_strap.py research/loose_strap_session.csv
   ```
-  (`_vloose` rows: rename the suffix to `_loose` in a copy to compare vloose against tight.)
+  It compares each of `loose`, `vloose`, `rot` and `hand` with the same person's `tight` data.
 
 ## Locked predictions
 
@@ -74,6 +78,17 @@ method was within 6.5 points on average (E8). Prediction: |error| ≤ 10 points.
 **H4.** Twist accuracy changes little for either classifier (within about 10 points). Strap tension
 should affect gyro peaks and `durationCount` much less than accelerometer variance.
 
+**H5 (rotation).** Rotating the enclosure leaves the acceleration-magnitude features (`accelStd`,
+`peakAccel`, `accelMean`) within ±15% of tight, because acceleration magnitude doesn't depend on
+which way the sensor faces. Any change shows up in `ratio` (axis mixing) instead, so pinch accuracy
+should barely move for either classifier, while twist and flick may.
+
+**H6 (every condition).** Whatever gains a condition produces, the gains measured from that
+condition predict each boundary's outcome by critical gain, and the fraction it keeps by the E8
+method, within about 10 points. This is the general test: the model has to work for loosening,
+rotation and placement alike, not just in the direction it was built on. The script prints this for
+each condition.
+
 ## What counts as support or refutation
 
 - **Supports the model:** *k*ₐ > 1 and rules pinch rises (H2 direction), and if *k*ₐ ≥ about 1.8,
@@ -84,4 +99,6 @@ should affect gyro peaks and `durationCount` much less than accelerometer varian
 
 ## Notes added after locking
 
-(none yet)
+- 2026-10-26, before any data was collected: added the `rot` and `hand` conditions and
+  predictions H5–H6, to separate orientation and placement from tightness. H1–H4 are unchanged.
+  `loose_strap.py` now compares every condition with the same person's tight data.

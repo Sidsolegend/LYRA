@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-loose_strap.py — analyse the loose-strap experiment (paper §6.2's prediction).
+loose_strap.py — analyse the strap/placement experiment (paper §6.2's prediction).
 
 The critical-gain model says the deployed hybrid survived breadboard -> wrist
 because that change DAMPED the signal, and that its pinch boundary (an upper
@@ -9,16 +9,24 @@ accelerometer variance. A loose strap is the cheapest way to raise it. This
 script tests that, using only the new session's data.
 
 Data: one CSV from research/capture_serial.py, same 12 columns as before. Tag
-the condition in the subject name: "<person>_tight" or "<person>_loose"
-(e.g. send "@P1_tight", do all gestures, then "@P1_loose", do them again).
+the condition in the subject name: "<person>_<condition>" with condition one of
+tight (baseline), loose, vloose, rot (tight, enclosure rotated around the
+wrist) or hand (tight, on the back of the hand). Every other condition is
+compared with the same person's tight data.
 
 Predictions (locked in optimized/docs/LOOSE_STRAP_PROTOCOL.md before collection):
   H1  Loose raises accelerometer variance: pooled accelStd gain loose/tight > 1.
   H2  Hybrid pinch accuracy falls loose vs tight; rules pinch does not fall.
   H3  Scaling the TIGHT pinch windows by the observed gain predicts the
       fraction the hybrid's pinch boundary keeps on LOOSE windows (E8 method).
-  H4  Twist barely moves for either classifier (gyro amplitude and
-      durationCount are not expected to change much with strap tension).
+  H4  Twist barely moves for either classifier under loosening (gyro
+      amplitude and durationCount should change little with strap tension).
+  H5  Rotation (rot) leaves the acceleration-magnitude features (accelStd,
+      peakAccel, accelMean) within +-15%, because magnitude does not depend on
+      orientation; any change shows up in `ratio` instead.
+  H6  For every condition, the gains measured on that condition predict
+      each boundary's fail/hold (critical gain) and, with the E8 method, the
+      fraction it keeps.
 
 Usage:
   python3 optimized/research/loose_strap.py research/loose_strap_session.csv
@@ -43,12 +51,23 @@ GESTURES = ("TWIST", "PINCH", "FLICK", "NONE")
 PINCH_CAP = fw.TREE["aStdSplit"]   # the hybrid's pinch upper bound, 0.692 g
 
 
+CONDITIONS = ("tight", "loose", "vloose", "rot", "hand")
+GESTURES = ("TWIST", "PINCH", "FLICK", "NONE")
+# The four boundaries that carry the paper's result.
+BOUNDARIES = [
+    ("rules separator", "peakGyro", 700.0, "TWIST", ">="),
+    ("rules pinch gate", "accelStd", 0.40, "PINCH", ">="),
+    ("tree root, twist side", "durationCount", fw.TREE["durSplit"], "TWIST", ">"),
+    ("tree pinch cap", "accelStd", fw.TREE["aStdSplit"], "PINCH", "<="),
+]
+
+
 def load(path):
     rows, _ = core.load(path)
     out = []
     for r in rows:
         person, _, cond = r["subject"].rpartition("_")
-        if cond.lower() not in ("tight", "loose") or not person:
+        if cond.lower() not in CONDITIONS or not person:
             continue
         x = dict(r)
         x["person"], x["cond"] = person, cond.lower()
@@ -72,79 +91,93 @@ def sign_p(k, n):
     return min(1.0, 2 * tail)
 
 
+def med(rows, f, g=None):
+    v = [r[f] for r in rows if g is None or r["truth"] == g]
+    return st.median(v) if v else float("nan")
+
+
+def compare(tight, other, cond):
+    people = sorted(set(r["person"] for r in other) & set(r["person"] for r in tight))
+    tight = [r for r in tight if r["person"] in people]
+    print(f"\n################ {cond} vs tight ({len(people)} people, "
+          f"{len(tight)} tight / {len(other)} {cond} windows) ################")
+
+    print("\n  Gains (median, condition / tight), per class:")
+    for g in ("TWIST", "PINCH", "FLICK"):
+        print(f"    {g.lower():6s} " + "  ".join(
+            f"{f} x{med(other, f, g) / med(tight, f, g):.2f}"
+            for f in ("accelStd", "peakAccel", "accelMean", "peakGyro", "durationCount", "ratio")))
+    ka = med(other, "accelStd") / med(tight, "accelStd")
+    print(f"    label-free (all windows): accelStd x{ka:.2f}, "
+          f"peakGyro x{med(other, 'peakGyro') / med(tight, 'peakGyro'):.2f}")
+    if cond in ("loose", "vloose"):
+        print(f"    H1 (variance rises): {'SUPPORTED' if ka > 1 else 'NOT supported'}")
+    if cond == "rot":
+        ok = all(abs(med(other, f, g) / med(tight, f, g) - 1) <= 0.15
+                 for f in ("accelStd", "peakAccel", "accelMean") for g in ("TWIST", "PINCH", "FLICK"))
+        print(f"    H5 (magnitude features within +-15%): {'SUPPORTED' if ok else 'NOT supported'}")
+
+    print("\n  Accuracy (Wilson 95% CI), and two-proportion p vs tight:")
+    for name, clf in (("rules", fw.classify_fast), ("hybrid", fw.classify_hybrid)):
+        for g in GESTURES:
+            a = [r for r in tight if r["truth"] == g]
+            b = [r for r in other if r["truth"] == g]
+            if not a or not b:
+                continue
+            k1, k2 = sum(clf(r) == g for r in a), sum(clf(r) == g for r in b)
+            lo1, hi1 = wilson(k1, len(a))
+            lo2, hi2 = wilson(k2, len(b))
+            print(f"    {name:6s} {g.lower():6s} tight {100*k1/len(a):5.1f}% [{100*lo1:.0f}-{100*hi1:.0f}]"
+                  f"  {cond} {100*k2/len(b):5.1f}% [{100*lo2:.0f}-{100*hi2:.0f}]"
+                  f"  p = {two_prop_p(k1, len(a), k2, len(b)):.4f}")
+
+    if cond in ("loose", "vloose"):
+        down = up = counted = 0
+        for p in people:
+            t = [r for r in tight if r["person"] == p]
+            o = [r for r in other if r["person"] == p]
+            if any(r["truth"] == "PINCH" for r in t) and any(r["truth"] == "PINCH" for r in o):
+                counted += 1
+                h0, h1 = acc(t, fw.classify_hybrid, "PINCH"), acc(o, fw.classify_hybrid, "PINCH")
+                r0, r1 = acc(t, fw.classify_fast, "PINCH"), acc(o, fw.classify_fast, "PINCH")
+                down += h1 < h0
+                up += r1 > r0
+                print(f"    {p}: hybrid pinch {100*h0:.0f}% -> {100*h1:.0f}%,"
+                      f" rules pinch {100*r0:.0f}% -> {100*r1:.0f}%")
+        if counted:
+            print(f"    rules pinch rose for {up}/{counted} (sign p = {sign_p(up, counted):.3f});"
+                  f" hybrid pinch fell for {down}/{counted} (sign p = {sign_p(down, counted):.3f})")
+
+    print("\n  H6: critical gain and E8 prediction per boundary (gains from this condition; k* relative to this session's tight data):")
+    for name, f, thr, g, side in BOUNDARIES:
+        keep = (lambda v: v >= thr) if side in (">=", ">") else (lambda v: v <= thr)
+        tv = [r[f] for r in tight if r["truth"] == g]
+        ov = [r[f] for r in other if r["truth"] == g]
+        if not tv or not ov:
+            continue
+        k = st.median(ov) / st.median(tv)
+        k_star = thr / st.median(tv)
+        fails = k < k_star if side in (">=", ">") else k > k_star
+        pred = sum(keep(v * k) for v in tv) / len(tv)
+        kept_t = sum(keep(v) for v in tv) / len(tv)
+        kept_o = sum(keep(v) for v in ov) / len(ov)
+        print(f"    {name:22s} k*={k_star:.2f} gain={k:.2f} -> class median {'LOST' if fails else 'kept'};"
+              f" kept {100*kept_t:.0f}% -> {100*kept_o:.0f}% (E8 predicted {100*pred:.0f}%,"
+              f" |error| {100*abs(pred-kept_o):.0f} points)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("csv")
     args = ap.parse_args()
     rows = load(args.csv)
-    if not rows:
-        sys.exit("no rows tagged <person>_tight / <person>_loose")
     tight = [r for r in rows if r["cond"] == "tight"]
-    loose = [r for r in rows if r["cond"] == "loose"]
-    people = sorted(set(r["person"] for r in rows))
-    print(f"{len(people)} people, {len(tight)} tight windows, {len(loose)} loose windows")
-
-    # ---- H1: did loosening raise accelerometer variance? -------------------
-    print("\n=== H1: loose/tight gain in median feature, per class ===")
-    gains = {}
-    for g in ("TWIST", "PINCH", "FLICK"):
-        t = [r for r in tight if r["truth"] == g]
-        lo = [r for r in loose if r["truth"] == g]
-        if not t or not lo:
-            continue
-        gains[g] = {f: st.median(r[f] for r in lo) / st.median(r[f] for r in t)
-                    for f in ("accelStd", "peakGyro", "durationCount", "ratio")}
-        print(f"  {g.lower():6s} " + "  ".join(f"{f} x{v:.2f}" for f, v in gains[g].items()))
-    ka = st.median(v["accelStd"] for v in gains.values())
-    print(f"  pooled accelStd gain ka = {ka:.2f}  -> H1 {'SUPPORTED' if ka > 1 else 'NOT supported'}")
-    if ka <= 1:
-        print("  (the model then predicts NO hybrid pinch failure; H2/H3 test that instead)")
-
-    # ---- H2/H4: accuracy by condition --------------------------------------
-    print("\n=== H2/H4: accuracy by condition ===")
-    res = {}
-    for name, clf in (("rules", fw.classify_fast), ("hybrid", fw.classify_hybrid)):
-        for g in ("TWIST", "PINCH", "FLICK", "NONE"):
-            k = []
-            for data in (tight, loose):
-                s = [r for r in data if r["truth"] == g]
-                k.append((sum(clf(r) == g for r in s), len(s)))
-            (k1, n1), (k2, n2) = k
-            if not n1 or not n2:
-                continue
-            res[(name, g)] = (k1 / n1, k2 / n2)
-            lo1, hi1 = wilson(k1, n1)
-            lo2, hi2 = wilson(k2, n2)
-            print(f"  {name:6s} {g.lower():6s} tight {100*k1/n1:5.1f}% [{100*lo1:.0f}-{100*hi1:.0f}]"
-                  f"  loose {100*k2/n2:5.1f}% [{100*lo2:.0f}-{100*hi2:.0f}]"
-                  f"  p = {two_prop_p(k1, n1, k2, n2):.4f}")
-
-    # Per-person direction for hybrid pinch (the key prediction).
-    down = 0
-    counted = 0
-    for p in people:
-        t = [r for r in tight if r["person"] == p]
-        lo = [r for r in loose if r["person"] == p]
-        if any(r["truth"] == "PINCH" for r in t) and any(r["truth"] == "PINCH" for r in lo):
-            counted += 1
-            a, b = acc(t, fw.classify_hybrid, "PINCH"), acc(lo, fw.classify_hybrid, "PINCH")
-            down += b < a
-            print(f"  {p}: hybrid pinch {100*a:.0f}% -> {100*b:.0f}%")
-    if counted:
-        print(f"  hybrid pinch fell for {down}/{counted} people (sign test p = {sign_p(down, counted):.3f})")
-
-    # ---- H3: quantitative prediction from the tight data alone ------------
-    print("\n=== H3: E8-style prediction of the hybrid pinch cap ===")
-    tp = [r["accelStd"] for r in tight if r["truth"] == "PINCH"]
-    lp = [r["accelStd"] for r in loose if r["truth"] == "PINCH"]
-    if tp and lp and "PINCH" in gains:
-        kp = gains["PINCH"]["accelStd"]
-        pred = sum(v * kp <= PINCH_CAP for v in tp) / len(tp)
-        actual = sum(v <= PINCH_CAP for v in lp) / len(lp)
-        print(f"  pinch accelStd gain x{kp:.2f}; k* for the cap = "
-              f"{PINCH_CAP / st.median(tp):.2f} (relative to this session's tight pinches)")
-        print(f"  predicted fraction kept by accelStd <= {PINCH_CAP}: {100*pred:.1f}%   "
-              f"actual: {100*actual:.1f}%   |error| {100*abs(pred-actual):.1f} points")
+    if not tight:
+        sys.exit("no rows tagged <person>_tight")
+    for cond in CONDITIONS[1:]:
+        other = [r for r in rows if r["cond"] == cond]
+        if other:
+            compare(tight, other, cond)
 
 
 if __name__ == "__main__":

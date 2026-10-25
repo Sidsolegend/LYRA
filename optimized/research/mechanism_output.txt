@@ -83,6 +83,28 @@ Breadboard: 401 windows (me, mama, papa); wrist: 1000 windows (10 subjects)
   C: kg=1.14 ka=0.78  >=700 dps 34.6% -> 56.2%  rules twist 19.2% -> 53.1%  predicted up, observed up
   gains from the three repeat participants only: accelStd twist x0.61, pinch x0.69, flick x0.67; peakGyro twist x0.92, pinch x1.01, flick x0.95
 
+=== E10 leave-one-participant-out gains (gain from the other nine) ===
+  Rules        twist/pinch separator  predicted kept 48.5%  actual 45.4%
+  Rules        pinch gate             predicted kept 18.1%  actual 13.0%
+  Tree         root, twist side       predicted kept 87.4%  actual 82.4%
+  Tree         root, pinch side       predicted kept 61.5%  actual 86.2%
+  Tree         twist floor            predicted kept 97.1%  actual 87.4%
+  Tree         pinch noise cap        predicted kept 100.0%  actual 100.0%
+  Fitted rules twist/pinch separator  predicted kept 85.4%  actual 83.6%
+  Fitted rules pinch gate             predicted kept 77.2%  actual 79.9%
+  mean |error| 6.5 points
+
+=== E11 label-free gain (medians over all windows): ka x0.717, kg x0.833 ===
+  Rules        twist/pinch separator  k=0.83 k*=0.92 predict FAIL (labelled: FAIL)  kept pred 24.3% actual 45.4%
+  Rules        pinch gate             k=0.72 k*=0.85 predict FAIL (labelled: FAIL)  kept pred 24.4% actual 13.0%
+  Tree         root, twist side       k=1.00 k*=0.53 predict hold (labelled: hold)  kept pred 87.4% actual 82.4%
+  Tree         root, pinch side       k=1.00 k*=2.64 predict hold (labelled: hold)  kept pred 98.7% actual 86.2%
+  Tree         twist floor            k=0.83 k*=0.56 predict hold (labelled: hold)  kept pred 96.1% actual 87.4%
+  Tree         pinch noise cap        k=0.72 k*=1.47 predict hold (labelled: hold)  kept pred 100.0% actual 100.0%
+  Fitted rules twist/pinch separator  k=0.83 k*=0.72 predict hold (labelled: hold)  kept pred 74.8% actual 83.6%
+  Fitted rules pinch gate             k=0.72 k*=0.58 predict hold (labelled: hold)  kept pred 82.1% actual 79.9%
+  fail/hold agrees with the labelled model for 8/8 boundaries; mean |error| in kept fraction 8.7 points
+
 === E7 per wrist participant: swap / fitted-rules improvement ===
   A: twist rules 36 -> sep 84 / fitted 84 (n=25)   pinch rules 18 -> gate 88 / fitted 59 (n=17)
   B: twist rules 36 -> sep 91 / fitted 91 (n=22)   pinch rules 11 -> gate 82 / fitted 66 (n=38)
