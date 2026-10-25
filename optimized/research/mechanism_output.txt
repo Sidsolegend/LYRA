@@ -27,14 +27,15 @@ Breadboard: 401 windows (me, mama, papa); wrist: 1000 windows (10 subjects)
   PINCH: rules 12.2% -> fitted 62.6%  McNemar p=< 0.0001  CI [+46.6, +53.5]
 
 === E3 critical gain k* vs observed gain ===
-  Rules        twist/pinch separator  peakGyro      thr  700.000 k*=0.92 obs=0.92 predict FAIL  pass 67.0% -> 45.4%
-  Rules        pinch gate             accelStd      thr    0.400 k*=0.85 obs=0.69 predict FAIL  pass 78.2% -> 13.0%
-  Tree         root, twist side       durationCount thr   18.500 k*=0.53 obs=1.00 predict hold  pass 87.4% -> 82.4%
-  Tree         root, pinch side       durationCount thr   18.500 k*=2.64 obs=1.86 predict hold  pass 98.7% -> 86.2%
-  Tree         twist floor            peakGyro      thr  422.050 k*=0.56 obs=0.92 predict hold  pass 97.1% -> 87.4%
-  Tree         pinch noise cap        accelStd      thr    0.692 k*=1.47 obs=0.69 predict hold  pass 98.7% -> 100.0%
-  Fitted rules twist/pinch separator  peakGyro      thr  546.950 k*=0.72 obs=0.92 predict hold  pass 95.1% -> 83.6%
-  Fitted rules pinch gate             accelStd      thr    0.275 k*=0.58 obs=0.69 predict hold  pass 98.7% -> 79.9%
+  Rules        twist/pinch separator  peakGyro      thr  700.000 k*=0.92 obs=0.92 predict FAIL  pass 67.0% -> 45.4% (E8 predicted 48.5%)
+  Rules        pinch gate             accelStd      thr    0.400 k*=0.85 obs=0.69 predict FAIL  pass 78.2% -> 13.0% (E8 predicted 17.9%)
+  Tree         root, twist side       durationCount thr   18.500 k*=0.53 obs=1.00 predict hold  pass 87.4% -> 82.4% (E8 predicted 87.4%)
+  Tree         root, pinch side       durationCount thr   18.500 k*=2.64 obs=1.86 predict hold  pass 98.7% -> 86.2% (E8 predicted 61.5%)
+  Tree         twist floor            peakGyro      thr  422.050 k*=0.56 obs=0.92 predict hold  pass 97.1% -> 87.4% (E8 predicted 97.1%)
+  Tree         pinch noise cap        accelStd      thr    0.692 k*=1.47 obs=0.69 predict hold  pass 98.7% -> 100.0% (E8 predicted 100.0%)
+  Fitted rules twist/pinch separator  peakGyro      thr  546.950 k*=0.72 obs=0.92 predict hold  pass 95.1% -> 83.6% (E8 predicted 85.4%)
+  Fitted rules pinch gate             accelStd      thr    0.275 k*=0.58 obs=0.69 predict hold  pass 98.7% -> 79.9% (E8 predicted 76.9%)
+  E8 mean |predicted - actual| class kept: 6.5 points
 
 === E4 replay of observed gain (ka=0.677, kg=0.945) ===
   rules   simulated twist 55.3% pinch 15.4%   actual wrist twist 38.2% pinch 12.2%
@@ -42,6 +43,14 @@ Breadboard: 401 windows (me, mama, papa); wrist: 1000 windows (10 subjects)
   wrist twists sent to FLICK by stage 1: 17 (twist ratio median 0.74 -> 1.07)
   ka sweep (rules pinch / hybrid pinch): 0.5:0/91 0.6:8/91 0.7:21/91 0.8:33/91 0.9:60/90 1.0:77/90 1.1:86/83 1.2:88/73 1.3:92/63 1.4:95/59 1.5:96/41 1.6:96/24 1.7:96/19 1.8:96/15
   kg sweep (rules twist / hybrid twist): 0.6:0/69 0.65:0/77 0.7:0/83 0.75:3/87 0.8:11/92 0.85:26/93 0.9:45/95 0.95:56/96 1.0:63/94 1.05:67/92 1.1:72/90 1.15:77/89 1.2:78/89 1.25:83/88 1.3:85/88
+
+=== E9 axis mixing (ratio gain per class) on top of the gain replay ===
+  ratio gain: twist x1.45  pinch x1.75  flick x0.82  none x1.60
+  rules, gain only      twist 55.3% pinch 15.4% flick 97.5%
+  rules, gain + mixing  twist 42.7% pinch 15.4% flick 91.6%
+  share of rules' twist loss explained: gain 31%, gain + mixing 82%
+  twists called FLICK: breadboard 3.9%, gain 1.9%, gain + mixing 14.6%, actual wrist 7.1%
+  hybrid, gain + mixing: twist 84.5% pinch 89.7%
 
 === E5 learned trees fit on breadboard, scored on wrist ===
   All nine features            root durationCount BB-LOSO twist 75.7% pinch 79.5% | WR twist 76.1% pinch 76.4% NONE 95.0%
