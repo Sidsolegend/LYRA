@@ -21,7 +21,8 @@
 // OLED: 0.42" 72x40 SSD1306 by default (a 72x40 window inside the 128x64 controller RAM);
 // build with -DLYRA_OLED_128X32 for the 0.91" strip.
 //
-// Script: plain text over USB serial (tools/glasses_send_script.py), kept in LittleFS.
+// Script: plain text over USB serial (tools/glasses_send_script.py), kept in LittleFS,
+// parsed by lyra_cues.h (host-tested in tests/test_glasses_cues.py).
 //   ## Title        starts a new slide (the title itself is not shown)
 //   text lines      one cue; a blank line ends it. Words wrap to the screen width;
 //                   text past the 4th line is cut (the loader prints a warning).
@@ -31,6 +32,7 @@
 //   CONTRAST <0-255> brightness                TEST   border + centre cross for alignment
 //   RING <cmd>       forward to the ring (e.g. RING CLUTCH 1)        INFO   state dump
 // Mirror, offset and contrast are saved in NVS.
+// Auto-off: 10 min with no ring and no serial command -> deep sleep until power-cycled.
 // =============================================================================
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -38,6 +40,7 @@
 #include <NimBLEDevice.h>
 #include <LittleFS.h>
 #include <Preferences.h>
+#include "lyra_cues.h"
 
 #define SVC_UUID "6E400201-B5A3-F393-E0A9-E50E24DCCA9E"
 #define RX_UUID  "6E400202-B5A3-F393-E0A9-E50E24DCCA9E"
@@ -54,7 +57,8 @@ static constexpr int RAM_W = 128, RAM_H = 64, W = 72, H = 40;
 static constexpr int DEF_OFF_X = 28, DEF_OFF_Y = 0;      // 72x40 glass sits on columns 28..99
 #endif
 static constexpr int COLS = W / 6, ROWS = H / 8, CUE_LINES = ROWS - 1;   // 6x8 font
-static constexpr int MAX_COLS = 21, MAX_LINES = 4, MAX_CUES = 200;
+static constexpr int MAX_CUES = 200;
+static_assert(COLS <= cues::MAX_COLS && CUE_LINES <= cues::MAX_LINES, "screen larger than a Cue holds");
 
 Adafruit_SSD1306 oled(RAM_W, RAM_H, &Wire, -1);
 Preferences prefs;
@@ -78,60 +82,27 @@ void saveSettings() {
   prefs.end();
 }
 
-// ---- script ---------------------------------------------------------------------------
-struct Cue { uint8_t slide; uint8_t lines; char text[MAX_LINES][MAX_COLS + 1]; };
-Cue* cues = nullptr;                                      // MAX_CUES x 90 B = ~18 KB of heap
+// ---- script (parsing + wrap in lyra_cues.h) ------------------------------------------
+using cues::Cue;
+Cue* cues_ = nullptr;                                     // MAX_CUES x 90 B = ~18 KB of heap
 int cueCount = 0, slideCount = 0, cur = 0;
-bool wrapCue(const String& s, Cue* c);                   // declared here: the IDE's prototypes land above Cue
 
-// Word-wrap one cue's text into c->text; returns false if it did not fit in CUE_LINES.
-bool wrapCue(const String& s, Cue* c) {
-  c->lines = 0; memset(c->text, 0, sizeof(c->text));
-  int i = 0, n = s.length();
-  while (i < n) {
-    while (i < n && s[i] == ' ') i++;
-    if (i >= n) break;
-    if (c->lines >= CUE_LINES) return false;
-    int end = min(i + COLS, n);
-    if (end < n && s[end] != ' ') {                       // back up to a word boundary
-      int sp = s.lastIndexOf(' ', end);
-      if (sp > i) end = sp;
-    }
-    String part = s.substring(i, end); part.trim();
-    strncpy(c->text[c->lines++], part.c_str(), MAX_COLS);
-    i = end;
-  }
-  return true;
-}
-
-void addCue(String& text, int slide, int& lineNo) {
-  text.trim();
-  if (!text.length() || cueCount >= MAX_CUES) { text = ""; return; }
-  Cue* c = &cues[cueCount];
-  c->slide = slide;
-  if (!wrapCue(text, c)) { Serial.printf("! cue %d (near line %d) is cut after %d lines\n", cueCount + 1, lineNo, CUE_LINES); }
-  cueCount++; text = "";
+void onCueCut(int cueNo, int lineNo) {
+  Serial.printf("! cue %d (near line %d) is cut after %d lines\n", cueNo, lineNo, CUE_LINES);
 }
 
 void loadScript() {
-  cueCount = 0; slideCount = 0; cur = 0;
+  cues::Parser p;
+  p.begin(cues_, MAX_CUES, COLS, CUE_LINES);
+  p.onCut = onCueCut;
+  cur = 0;
   File f = LittleFS.open("/script.txt", "r");
-  if (!f) {
-    String t = "No script. Send one over USB.";
-    int ln = 0; addCue(t, 1, ln); slideCount = 1;
-    return;
-  }
-  String text; int lineNo = 0, slide = 0;
-  while (f.available()) {
-    String l = f.readStringUntil('\n'); l.trim(); lineNo++;
-    if (l.startsWith("##")) { addCue(text, slide ? slide : 1, lineNo); slide++; continue; }
-    if (!l.length()) { addCue(text, slide ? slide : 1, lineNo); continue; }
-    text += (text.length() ? " " : ""); text += l;
-  }
-  addCue(text, slide ? slide : 1, lineNo);
-  f.close();
-  slideCount = max(slide, 1);
-  if (cueCount >= MAX_CUES) Serial.printf("! script cut at %d cues\n", MAX_CUES);
+  if (!f) p.line("No script. Send one over USB.");
+  while (f && f.available()) p.line(f.readStringUntil('\n').c_str());
+  if (f) f.close();
+  p.finish();
+  cueCount = p.count; slideCount = p.slides();
+  if (p.dropped) Serial.printf("! script cut at %d cues\n", MAX_CUES);
   Serial.printf("# script: %d cues, %d slides\n", cueCount, slideCount);
 }
 
@@ -139,6 +110,11 @@ void loadScript() {
 bool blanked = false, testPattern = false;
 uint32_t timerStartMs = 0;                                // 0 = not started
 bool ringConnected = false, ringArmed = false;
+// Left on in a bag, BLE scanning drains a 250 mAh cell in a few hours. With no ring and no
+// serial command for this long, the glasses switch themselves off (deep sleep with no wake
+// source: only the power switch or reset turns them back on). A connected ring never times out.
+static constexpr uint32_t AUTO_OFF_MS = 10UL * 60 * 1000;
+uint32_t lastActivityMs = 0;
 
 // Where the visible window sits in RAM. Segment remap reverses all 128 columns, so the
 // window moves; COM remap only reverses the H multiplexed rows, so it does not.
@@ -164,9 +140,9 @@ void draw() {
     oled.drawFastVLine(x0 + W / 2, y0 + H / 2 - 4, 9, SSD1306_WHITE);
     oled.setCursor(x0 + 2, y0 + 2); oled.print("TEST");
   } else if (!blanked && cueCount) {
-    const Cue& c = cues[cur];
+    const Cue& c = cues_[cur];
     for (int i = 0; i < c.lines; i++) { oled.setCursor(x0, y0 + 8 * i); oled.print(c.text[i]); }
-    char st[MAX_COLS + 1];
+    char st[cues::MAX_COLS + 1];
     uint32_t s = timerStartMs ? (millis() - timerStartMs) / 1000 : 0;
     char mark = !ringConnected ? '?' : (ringArmed ? '*' : '-');
     snprintf(st, sizeof(st), "S%d/%d", c.slide, slideCount);
@@ -267,7 +243,7 @@ void handleSerial(String c) {
   else if (c.startsWith("RING ")) { tellRing(c.substring(5).c_str()); return; }
   else if (c == "INFO") {
     Serial.printf("# cue %d/%d slide %d/%d blank %d ring %s%s mirror H%d V%d offset %d %d contrast %u\n",
-                  cur + 1, cueCount, cueCount ? cues[cur].slide : 0, slideCount, blanked,
+                  cur + 1, cueCount, cueCount ? cues_[cur].slide : 0, slideCount, blanked,
                   ringConnected ? "connected" : "none", ringArmed ? " armed" : "",
                   mirrorH, mirrorV, offX, offY, contrast);
     return;
@@ -281,7 +257,7 @@ void setup() {
   Serial.setRxBufferSize(4096);                           // a script arrives faster than LittleFS writes
   Serial.begin(115200);
   setCpuFrequencyMhz(80);                                 // enough for BLE + the OLED, saves battery
-  cues = (Cue*)calloc(MAX_CUES, sizeof(Cue));
+  cues_ = (Cue*)calloc(MAX_CUES, sizeof(Cue));
   ringLines = xQueueCreate(8, 64);
   loadSettings();
   Wire.begin(PIN_SDA, PIN_SCL); Wire.setClock(400000);
@@ -297,18 +273,30 @@ void setup() {
   Serial.println("# LYRA-GLASSES ready, looking for LYRA-RING");
 }
 
+void powerOff() {
+  Serial.println("# auto-off: no ring for 10 min");
+  oled.clearDisplay();
+  oled.setCursor(winX(), winY()); oled.print("Off. Switch");
+  oled.setCursor(winX(), winY() + 8); oled.print("off + on.");
+  oled.display(); delay(3000);
+  oled.ssd1306_command(SSD1306_DISPLAYOFF);               // panel sleep: a few uA
+  NimBLEDevice::deinit(true);
+  esp_deep_sleep_start();                                 // no wake source: never returns
+}
+
 void loop() {
   if (doConnect) {
     doConnect = false;
-    if (connectRing()) { ringConnected = true; draw(); } else startScan();
+    if (connectRing()) { ringConnected = true; lastActivityMs = millis(); draw(); } else startScan();
   }
   if (client && !client->isConnected() && !NimBLEDevice::getScan()->isScanning()) {
-    if (ringConnected) { ringConnected = false; ringArmed = false; draw(); }
+    if (ringConnected) { ringConnected = false; ringArmed = false; lastActivityMs = millis(); draw(); }
     ringRx = nullptr; startScan();
   }
   char line[64];
-  while (xQueueReceive(ringLines, line, 0) == pdTRUE) handleRingLine(line);
-  if (Serial.available()) handleSerial(Serial.readStringUntil('\n'));
+  while (xQueueReceive(ringLines, line, 0) == pdTRUE) { lastActivityMs = millis(); handleRingLine(line); }
+  if (Serial.available()) { lastActivityMs = millis(); handleSerial(Serial.readStringUntil('\n')); }
+  if (!ringConnected && millis() - lastActivityMs > AUTO_OFF_MS) powerOff();
   static uint32_t lastTickMs = 0;                         // timer: redraw once a second
   if (timerStartMs && !blanked && millis() - lastTickMs >= 1000) { lastTickMs = millis(); draw(); }
   delay(5);
