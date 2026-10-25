@@ -44,6 +44,17 @@ Breadboard: 401 windows (me, mama, papa); wrist: 1000 windows (10 subjects)
   ka sweep (rules pinch / hybrid pinch): 0.5:0/91 0.6:8/91 0.7:21/91 0.8:33/91 0.9:60/90 1.0:77/90 1.1:86/83 1.2:88/73 1.3:92/63 1.4:95/59 1.5:96/41 1.6:96/24 1.7:96/19 1.8:96/15
   kg sweep (rules twist / hybrid twist): 0.6:0/69 0.65:0/77 0.7:0/83 0.75:3/87 0.8:11/92 0.85:26/93 0.9:45/95 0.95:56/96 1.0:63/94 1.05:67/92 1.1:72/90 1.15:77/89 1.2:78/89 1.25:83/88 1.3:85/88
 
+=== Loose-mount prediction: wrist data rescaled upward (hybrid pinch cap k* vs wrist = 2.14) ===
+  ka x1.0: rules pinch 12.2%, hybrid pinch 76.4%, rules NONE 96.1%, hybrid NONE 95.0%
+  ka x1.2: rules pinch 35.4%, hybrid pinch 76.4%, rules NONE 93.0%, hybrid NONE 95.0%
+  ka x1.4: rules pinch 63.4%, hybrid pinch 75.6%, rules NONE 86.4%, hybrid NONE 95.0%
+  ka x1.6: rules pinch 75.6%, hybrid pinch 71.3%, rules NONE 80.2%, hybrid NONE 95.0%
+  ka x1.8: rules pinch 81.1%, hybrid pinch 62.6%, rules NONE 78.7%, hybrid NONE 95.3%
+  ka x2.0: rules pinch 83.1%, hybrid pinch 48.8%, rules NONE 76.0%, hybrid NONE 95.7%
+  ka x2.2: rules pinch 83.1%, hybrid pinch 31.1%, rules NONE 75.2%, hybrid NONE 97.3%
+  ka x2.5: rules pinch 83.1%, hybrid pinch 13.0%, rules NONE 72.5%, hybrid NONE 97.7%
+  ka x3.0: rules pinch 83.1%, hybrid pinch 2.0%, rules NONE 69.0%, hybrid NONE 98.1%
+
 === E9 axis mixing (ratio gain per class) on top of the gain replay ===
   ratio gain: twist x1.45  pinch x1.75  flick x0.82  none x1.60
   rules, gain only      twist 55.3% pinch 15.4% flick 97.5%
@@ -63,11 +74,14 @@ Breadboard: 401 windows (me, mama, papa); wrist: 1000 windows (10 subjects)
     WR NONE: median 82.4%, 5th pct 78.7%, worst 77.5%  (rules 96.1%)
   gain model predicting each tree's wrist accuracy: Spearman pinch 0.62, twist 0.23
   pinch < 50%: predicted 9, actual 21, both 9; agreement 288/300
+  with axis mixing added: Spearman pinch 0.67; pinch < 50%: predicted 16, actual 21, both 16; agreement 295/300
+  trees newly caught by adding mixing: 7, of which 7 split on ratio (other trees: 98/293)
 
 === E6 within-subject: sign of peakGyro change predicts rules-twist change ===
   A: kg=0.85 ka=0.67  >=700 dps 91.3% -> 40.0%  rules twist 91.3% -> 36.0%  predicted down, observed down
   B: kg=0.97 ka=0.49  >=700 dps 58.1% -> 40.9%  rules twist 58.1% -> 36.4%  predicted down, observed down
   C: kg=1.14 ka=0.78  >=700 dps 34.6% -> 56.2%  rules twist 19.2% -> 53.1%  predicted up, observed up
+  gains from the three repeat participants only: accelStd twist x0.61, pinch x0.69, flick x0.67; peakGyro twist x0.92, pinch x1.01, flick x0.95
 
 === E7 per wrist participant: swap / fitted-rules improvement ===
   A: twist rules 36 -> sep 84 / fitted 84 (n=25)   pinch rules 18 -> gate 88 / fitted 59 (n=17)
