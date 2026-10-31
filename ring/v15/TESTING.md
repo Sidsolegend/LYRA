@@ -7,7 +7,7 @@ I'll fix the design before anything is ordered.
 ## 0. What you need
 - **Have / ordered:** ESP32-C3 SuperMini, Pinecil, 301012 cells, 2 mm brass rod, 30 AWG wire, 3x1 magnets, Kapton,
   TTP223 modules, pogo pins, A3144, USB-C board, multimeter, calipers.
-- **LCSC test-kit order (now):** upload `lcsc_test_kit.csv` (below).
+- **LCSC order (now, the complete list):** upload `lcsc_order.csv` (below).
 - **What's in it:** everything in `PARTS_TO_BUY.md` (TP4054, B5819WS, 1 µF, 10 µF, **motor C2992359**),
   plus for the test circuits: AO3400A (C20917) x5, 1N4148WS (C2128) x5.
 - **Optional:** an LSM6DSV16X breakout (Adafruit: address 0x6A out of the box; SparkFun: set its ADR jumper to 0x6A).
