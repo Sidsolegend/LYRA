@@ -6,6 +6,5 @@ C15850,10,10uF 0805 capacitor,C31 on the ring bottom
 C2992359,3,LCM04084521-B1 vibration motor 3V 80mA,ring motor (low stock)
 C20917,5,AO3400A N-MOSFET SOT-23,motor test circuit (TESTING.md 2.5)
 C2128,5,1N4148WS diode SOD-323,motor test circuit flyback
-C17408,20,100R 0805 resistor,motor test circuit gate resistor
+C17408,20,100R 0805 resistor,motor test circuit gate resistor + cell internal-resistance test load
 C17414,20,10k 0805 resistor,motor test gate pull-down + dock hall sensor pull-up
-C3412461,2,22R 0.5W through-hole resistor (C385354 1W was backordered; 0.5W is fine for the 2 s test),cell internal-resistance test (TESTING.md 2.4)
