@@ -1,0 +1,40 @@
+subject/session pairs used: 22: s1 self, s2 mutual4, s2 mutual5, s2 mutual6, s2 mutual7, s2 self, s3 self, s4 self, s5 mutual4, s5 mutual6, s5 mutual7, s5 self, s8 self, s9 self, s10 self, s11 self, s12 self, s14 self, s15 mutual5, s15 mutual6, s15 self, s16 self
+=== TEST 1: margin-placed (mid) vs learned (gini) thresholds, leave-one-subject-out ===
+  units (boundary x held-out subject x displaced session): 47216; subjects 13
+  gini: median margin |ln k*| 0.370; balanced accuracy before 92.2%, after 89.9%, drop 2.3 points
+  mid : median margin |ln k*| 0.484; balanced accuracy before 92.8%, after 90.5%, drop 2.3 points
+  before: mid minus gini: +0.52 points [95% CI +0.03, +0.89]
+  after: mid minus gini: +0.56 points [95% CI +0.09, +0.93]
+  drop: gini minus mid (positive = mid drops less): +0.04 points [95% CI -0.11, +0.25]
+  mid dropped less for 4 of 13 held-out subjects (sign test p = 0.2668)
+    self sessions: drop gini minus mid +0.15 [-0.05, +0.37]; after mid minus gini +0.44 [-0.08, +0.99] (13 subjects)
+    mutual sessions: drop gini minus mid -0.13 [-0.55, +0.54]; after mid minus gini +0.75 [+0.46, +1.26] (3 subjects)
+
+=== TEST 2: does a tree's margin (label-free) predict how much accuracy it loses? ===
+  trees: 40 per held-out subject; displaced sessions: 22
+  accuracy (33-class, lower-arm features only): before median 38.7%, drop median 2.8 points (range -11.5 to 33.8)
+  Spearman(margin, drop) < 0 in 16 of 22 sessions (sign test p = 0.0525); median rho -0.50
+  within depth (controls for depth): negative in 13 of 22 sessions (sign test p = 0.5235); median rho -0.03
+  depth alone: Spearman(depth, drop) median over sessions 0.49; Spearman(depth, margin) pooled -0.94
+    subject1  self     rho -0.63  within-depth -0.09
+    subject2  mutual4  rho -0.75  within-depth -0.06
+    subject2  mutual5  rho -0.78  within-depth -0.01
+    subject2  mutual6  rho -0.65  within-depth -0.03
+    subject2  mutual7  rho -0.70  within-depth -0.05
+    subject2  self     rho -0.62  within-depth -0.11
+    subject3  self     rho -0.76  within-depth +0.25
+    subject4  self     rho +0.11  within-depth +0.05
+    subject5  mutual4  rho -0.65  within-depth -0.09
+    subject5  mutual6  rho -0.39  within-depth -0.07
+    subject5  mutual7  rho -0.26  within-depth +0.24
+    subject5  self     rho -0.58  within-depth +0.08
+    subject8  self     rho +0.44  within-depth -0.19
+    subject9  self     rho -0.22  within-depth +0.07
+    subject10 self     rho +0.70  within-depth -0.03
+    subject11 self     rho -0.68  within-depth -0.18
+    subject12 self     rho +0.26  within-depth +0.00
+    subject14 self     rho -0.43  within-depth +0.13
+    subject15 mutual5  rho -0.54  within-depth -0.18
+    subject15 mutual6  rho -0.47  within-depth +0.06
+    subject15 self     rho +0.80  within-depth +0.14
+    subject16 self     rho +0.59  within-depth -0.15

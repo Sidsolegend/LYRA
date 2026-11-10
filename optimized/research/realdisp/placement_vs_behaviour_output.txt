@@ -1,0 +1,86 @@
+=== Noise baseline (ideal vs itself, odd vs even windows) ===
+  sensor-sessions 108; angle median 0.9 deg, 95th pct 2.0, max 2.4; spread median x1.08
+  'moved' threshold used below = 99th percentile of noise angle = 2.2 deg
+
+=== Per displaced session: angle (deg) and gain spread per sensor ===
+  subject1  self     RLA 6deg/x1.15  RUA 5deg/x1.15  BACK 4deg/x1.15  LUA 41deg/x1.27  LLA 7deg/x1.15  RC 151deg/x1.28  RT 3deg/x1.16  LT 151deg/x1.18  LC 19deg/x1.22
+  subject2  mutual4  RLA 17deg/x1.33  RUA 10deg/x1.26  BACK 16deg/x1.43  LUA 11deg/x1.26  LLA 10deg/x1.29  RC 27deg/x1.31  RT 163deg/x1.33  LT 155deg/x1.24  LC 160deg/x1.31
+  subject2  mutual5  RLA 75deg/x1.30  RUA 11deg/x1.26  BACK 5deg/x1.35  LUA 145deg/x1.31  LLA 13deg/x1.25  RC 25deg/x1.31  RT 158deg/x1.25  LT 4deg/x1.28  LC 4deg/x1.30
+  subject2  mutual6  RLA 17deg/x1.33  RUA 144deg/x1.28  BACK 20deg/x1.45  LUA 12deg/x1.25  LLA 15deg/x1.27  RC 156deg/x1.34  RT 6deg/x1.32  LT 159deg/x1.26  LC 21deg/x1.34
+  subject2  mutual7  RLA 20deg/x1.33  RUA 145deg/x1.27  BACK 21deg/x1.43  LUA 12deg/x1.26  LLA 67deg/x1.30  RC 165deg/x1.28  RT 5deg/x1.29  LT 159deg/x1.27  LC 19deg/x1.30
+  subject2  self     RLA 64deg/x1.20  RUA 3deg/x1.18  BACK 3deg/x1.16  LUA 3deg/x1.16  LLA 4deg/x1.15  RC 17deg/x1.15  RT 4deg/x1.17  LT 160deg/x1.20  LC 2deg/x1.19
+  subject3  self     RLA 46deg/x1.28  RUA 159deg/x1.25  BACK 8deg/x1.30  LUA 6deg/x1.25  LLA 8deg/x1.23  RC 13deg/x1.30  RT 5deg/x1.30  LT 9deg/x1.30  LC 164deg/x1.30
+  subject4  self     RLA 78deg/x1.25  RUA 13deg/x1.22  BACK 5deg/x1.19  LUA 12deg/x1.25  LLA 122deg/x1.28  RC 25deg/x1.20  RT 4deg/x1.21  LT 4deg/x1.23  LC 5deg/x1.19
+  subject5  mutual4  RLA 127deg/x1.20  RUA 155deg/x1.21  BACK 23deg/x1.30  LUA 162deg/x1.21  LLA 80deg/x1.25  RC 5deg/x1.22  RT 6deg/x1.17  LT 4deg/x1.19  LC 6deg/x1.26
+  subject5  mutual6  RLA 61deg/x1.26  RUA 68deg/x1.27  BACK 27deg/x1.31  LUA 12deg/x1.26  LLA 11deg/x1.29  RC 167deg/x1.34  RT 10deg/x1.20  LT 161deg/x1.21  LC 164deg/x1.35
+  subject5  mutual7  RLA 14deg/x1.27  RUA 17deg/x1.25  BACK 14deg/x1.36  LUA 165deg/x1.23  LLA 18deg/x1.24  RC 167deg/x1.28  RT 25deg/x1.38  LT 159deg/x1.22  LC 164deg/x1.31
+  subject5  self     RLA 8deg/x1.25  RUA 13deg/x1.24  BACK 15deg/x1.25  LUA 9deg/x1.22  LLA 65deg/x1.23  RC 4deg/x1.19  RT 3deg/x1.17  LT 3deg/x1.17  LC 6deg/x1.17
+  subject8  self     RLA 9deg/x1.21  RUA 6deg/x1.21  BACK 6deg/x1.21  LUA 162deg/x1.18  LLA 8deg/x1.17  RC 4deg/x1.20  RT 4deg/x1.18  LT 163deg/x1.23  LC 153deg/x1.24
+  subject9  self     RLA 58deg/x1.29  RUA 157deg/x1.20  BACK 3deg/x1.19  LUA 8deg/x1.26  LLA 9deg/x1.22  RC 3deg/x1.16  RT 4deg/x1.18  LT 4deg/x1.19  LC 2deg/x1.16
+  subject10 self     RLA 12deg/x1.25  RUA 5deg/x1.22  BACK 3deg/x1.18  LUA 5deg/x1.21  LLA 6deg/x1.22  RC 37deg/x1.32  RT 6deg/x1.17  LT 6deg/x1.18  LC 3deg/x1.21
+  subject11 self     RLA 4deg/x1.15  RUA 3deg/x1.14  BACK 35deg/x1.44  LUA 10deg/x1.14  LLA 6deg/x1.15  RC 154deg/x1.20  RT 7deg/x1.15  LT 162deg/x1.24  LC 6deg/x1.18
+  subject12 self     RLA 15deg/x1.23  RUA 7deg/x1.17  BACK 2deg/x1.18  LUA 9deg/x1.16  LLA 134deg/x1.21  RC 5deg/x1.12  RT 5deg/x1.17  LT 5deg/x1.23  LC 146deg/x1.24
+  subject14 self     RLA 142deg/x1.35  RUA 10deg/x1.21  BACK 5deg/x1.19  LUA 158deg/x1.23  LLA 8deg/x1.23  RC 13deg/x1.22  RT 4deg/x1.16  LT 4deg/x1.16  LC 160deg/x1.23
+  subject15 mutual5  RLA 59deg/x1.35  RUA 141deg/x1.33  BACK 155deg/x1.46  LUA 149deg/x1.36  LLA 18deg/x1.35  RC 5deg/x1.24  RT 10deg/x1.26  LT 7deg/x1.26  LC 8deg/x1.30
+  subject15 mutual6  RLA 57deg/x1.25  RUA 12deg/x1.25  BACK 158deg/x1.36  LUA 150deg/x1.29  LLA 15deg/x1.28  RC 3deg/x1.17  RT 16deg/x1.31  LT 2deg/x1.21  LC 160deg/x1.17
+  subject15 mutual7  RLA 45deg/x3.69  RUA 46deg/x3.16  BACK 46deg/x2.61  LUA 150deg/x3.75  LLA 34deg/x1.57  RC 17deg/x1.26  RT 132deg/x3.50  LT 42deg/x2.96  LC 23deg/x2.45
+  subject15 self     RLA 4deg/x1.13  RUA 4deg/x1.12  BACK 21deg/x1.39  LUA 9deg/x1.13  LLA 6deg/x1.14  RC 2deg/x1.24  RT 9deg/x1.22  LT 5deg/x1.14  LC 9deg/x1.22
+  subject16 self     RLA 18deg/x1.41  RUA 22deg/x1.33  BACK 164deg/x1.37  LUA 14deg/x1.31  LLA 6deg/x1.39  RC 4deg/x1.26  RT 3deg/x1.24  LT 4deg/x1.22  LC 4deg/x1.27
+  subject17 self     RLA 6deg/x1.20  RUA 8deg/x1.16  BACK 12deg/x1.31  LUA 7deg/x1.16  LLA 4deg/x1.16  RC 3deg/x1.23  RT 8deg/x1.20  LT 3deg/x1.23  LC 4deg/x1.13
+
+=== Check 0: does the angle detect displacement? (mutual4..7 = 4..7 sensors moved by the instructor) ===
+  subject2  self     sensors with data 9, above 2 deg: 8  (above 20 deg: 2)
+  subject2  mutual4  sensors with data 9, above 2 deg: 9  (above 20 deg: 4)
+  subject2  mutual5  sensors with data 9, above 2 deg: 9  (above 20 deg: 4)
+  subject2  mutual6  sensors with data 9, above 2 deg: 9  (above 20 deg: 4)
+  subject2  mutual7  sensors with data 9, above 2 deg: 9  (above 20 deg: 5)
+  subject5  self     sensors with data 9, above 2 deg: 9  (above 20 deg: 1)
+  subject5  mutual4  sensors with data 9, above 2 deg: 9  (above 20 deg: 5)
+  subject5  mutual6  sensors with data 9, above 2 deg: 9  (above 20 deg: 6)
+  subject5  mutual7  sensors with data 9, above 2 deg: 9  (above 20 deg: 5)
+  subject15 self     sensors with data 9, above 2 deg: 8  (above 20 deg: 1)
+  subject15 mutual5  sensors with data 9, above 2 deg: 9  (above 20 deg: 4)
+  subject15 mutual6  sensors with data 9, above 2 deg: 9  (above 20 deg: 4)
+  subject15 mutual7  sensors with data 9, above 2 deg: 9  (above 20 deg: 8)
+  self sessions: sensors above threshold per session: [8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9] (manual: subjects self-placed 3 sensors)
+
+=== Check 1: within each session, do sensors that moved more show more gain spread? ===
+  sessions with >= 5 usable sensors: 24; Spearman positive in 19 (sign test p = 0.0066); median rho 0.46
+    subject1  self     rho +0.67
+    subject2  mutual4  rho +0.22
+    subject2  mutual5  rho -0.02
+    subject2  mutual6  rho +0.17
+    subject2  mutual7  rho -0.12
+    subject2  self     rho +0.12
+    subject3  self     rho -0.07
+    subject4  self     rho +0.50
+    subject5  mutual4  rho +0.13
+    subject5  mutual6  rho +0.55
+    subject5  mutual7  rho -0.22
+    subject5  self     rho +0.67
+    subject8  self     rho +0.35
+    subject9  self     rho +0.82
+    subject10 self     rho +0.47
+    subject11 self     rho +0.60
+    subject12 self     rho +0.52
+    subject14 self     rho +0.73
+    subject15 mutual5  rho +0.92
+    subject15 mutual6  rho +0.42
+    subject15 mutual7  rho +0.85
+    subject15 self     rho +0.45
+    subject16 self     rho +0.70
+    subject17 self     rho -0.02
+
+=== Check 2: moved vs barely-moved sensors, inside the same sessions ===
+  sessions with both kinds: 2; moved sensors had larger spread in 0 (sign test p = 0.5000); median difference in SD -0.034
+  pooled spread: moved x1.24 (n=214), barely moved x1.22 (n=2), same-recording noise x1.08 (n=108)
+  reading: barely-moved minus noise ~ behaviour/recording change; moved minus barely-moved ~ placement
+  pooled Spearman(angle, spread) over all 216 sensor-sessions: 0.54
+
+=== POST HOC: Check 0 and 2 with a 20 deg 'moved' threshold (chosen after seeing the angles) ===
+  [all sessions] sessions with both kinds 23; moved sensors had larger spread in 20 (sign test p = 0.0005); median difference in SD +0.028
+    pooled spread: moved x1.28 (n=78), not moved x1.22 (n=138), same-recording noise x1.08
+  [without subject15 mutual7 (spread x2.5-3.8 on most sensors, likely a recording problem)] sessions with both kinds 22; moved sensors had larger spread in 19 (sign test p = 0.0009); median difference in SD +0.026
+    pooled spread: moved x1.28 (n=70), not moved x1.22 (n=137), same-recording noise x1.08
+  Check 1 without subject15 mutual7: positive in 18 of 23 (sign test p = 0.0106)
+  sensors above 20 deg per session: self [0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3] (manual: 3 self-placed); mutual [4, 4, 4, 4, 4, 5, 5, 5, 6, 8] (instructor moved 4-7)

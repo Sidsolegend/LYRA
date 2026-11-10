@@ -1,0 +1,143 @@
+=== Data ===
+session pairs (subject, displaced session vs same subject's ideal): 29
+pairs x sensors kept: 44; dropped (fewer than 25 shared activities or dead sensor): 14
+  dropped subject5 mutual5 RLA: shared activities 14, windows ideal 448 / displaced 274
+  dropped subject5 mutual5 LLA: shared activities 14, windows ideal 448 / displaced 274
+  dropped subject6 self RLA: shared activities 0, windows ideal 278 / displaced 0
+  dropped subject6 self LLA: shared activities 0, windows ideal 278 / displaced 0
+  dropped subject7 self RLA: shared activities 3, windows ideal 58 / displaced 407
+  dropped subject7 self LLA: shared activities 3, windows ideal 58 / displaced 407
+  dropped subject13 self RLA: shared activities 0, windows ideal 552 / displaced 0
+  dropped subject13 self LLA: shared activities 0, windows ideal 552 / displaced 0
+  dropped subject15 mutual4 RLA: shared activities 0, windows ideal 356 / displaced 0
+  dropped subject15 mutual4 LLA: shared activities 0, windows ideal 356 / displaced 0
+  dropped subject15 mutual7 RLA: shared activities 22, windows ideal 356 / displaced 379
+  dropped subject15 mutual7 LLA: shared activities 22, windows ideal 356 / displaced 379
+  dropped subject17 self RLA: shared activities 22, windows ideal 405 / displaced 239
+  dropped subject17 self LLA: shared activities 22, windows ideal 405 / displaced 239
+windows (both sensors, all sessions): 36730
+boundaries: gini 6987, edge 513
+
+=== Label-free gains per subject and session (displaced / ideal median) ===
+  subject1  self     LLA  accStd x0.88  accPeak x1.00  gyrPeak x0.98  gyrMean x1.00
+  subject1  self     RLA  accStd x0.87  accPeak x1.02  gyrPeak x0.84  gyrMean x0.94
+  subject2  mutual4  LLA  accStd x0.73  accPeak x0.86  gyrPeak x0.88  gyrMean x0.97
+  subject2  mutual4  RLA  accStd x0.75  accPeak x0.86  gyrPeak x0.85  gyrMean x0.92
+  subject2  mutual5  LLA  accStd x0.77  accPeak x0.88  gyrPeak x0.86  gyrMean x0.96
+  subject2  mutual5  RLA  accStd x0.81  accPeak x0.88  gyrPeak x0.92  gyrMean x0.94
+  subject2  mutual6  LLA  accStd x0.77  accPeak x0.86  gyrPeak x0.79  gyrMean x0.86
+  subject2  mutual6  RLA  accStd x0.84  accPeak x0.88  gyrPeak x0.81  gyrMean x0.80
+  subject2  mutual7  LLA  accStd x0.81  accPeak x0.85  gyrPeak x0.91  gyrMean x0.99
+  subject2  mutual7  RLA  accStd x0.90  accPeak x0.92  gyrPeak x0.82  gyrMean x0.89
+  subject2  self     LLA  accStd x0.73  accPeak x0.94  gyrPeak x0.92  gyrMean x1.00
+  subject2  self     RLA  accStd x0.80  accPeak x0.96  gyrPeak x1.01  gyrMean x0.98
+  subject3  self     LLA  accStd x0.81  accPeak x0.90  gyrPeak x1.05  gyrMean x0.90
+  subject3  self     RLA  accStd x0.85  accPeak x0.93  gyrPeak x1.17  gyrMean x1.06
+  subject4  self     LLA  accStd x0.55  accPeak x0.74  gyrPeak x1.03  gyrMean x1.00
+  subject4  self     RLA  accStd x0.62  accPeak x0.79  gyrPeak x1.04  gyrMean x1.01
+  subject5  mutual4  LLA  accStd x1.08  accPeak x1.11  gyrPeak x1.10  gyrMean x0.99
+  subject5  mutual4  RLA  accStd x1.14  accPeak x1.08  gyrPeak x1.16  gyrMean x1.03
+  subject5  mutual6  LLA  accStd x1.11  accPeak x1.16  gyrPeak x1.10  gyrMean x1.09
+  subject5  mutual6  RLA  accStd x1.08  accPeak x1.09  gyrPeak x1.17  gyrMean x1.10
+  subject5  mutual7  LLA  accStd x1.28  accPeak x1.24  gyrPeak x1.19  gyrMean x1.16
+  subject5  mutual7  RLA  accStd x1.22  accPeak x1.13  gyrPeak x1.06  gyrMean x0.92
+  subject5  self     LLA  accStd x0.89  accPeak x0.85  gyrPeak x0.87  gyrMean x0.84
+  subject5  self     RLA  accStd x0.85  accPeak x0.87  gyrPeak x0.80  gyrMean x0.80
+  subject8  self     LLA  accStd x0.99  accPeak x1.01  gyrPeak x1.03  gyrMean x1.08
+  subject8  self     RLA  accStd x1.04  accPeak x0.99  gyrPeak x0.98  gyrMean x1.02
+  subject9  self     LLA  accStd x1.00  accPeak x1.12  gyrPeak x0.98  gyrMean x1.07
+  subject9  self     RLA  accStd x1.01  accPeak x1.12  gyrPeak x1.02  gyrMean x1.13
+  subject10 self     LLA  accStd x1.10  accPeak x1.00  gyrPeak x1.03  gyrMean x1.06
+  subject10 self     RLA  accStd x1.08  accPeak x1.06  gyrPeak x0.99  gyrMean x1.03
+  subject11 self     LLA  accStd x1.14  accPeak x0.98  gyrPeak x1.07  gyrMean x1.22
+  subject11 self     RLA  accStd x1.13  accPeak x0.96  gyrPeak x1.02  gyrMean x1.24
+  subject12 self     LLA  accStd x1.26  accPeak x1.04  gyrPeak x0.99  gyrMean x1.07
+  subject12 self     RLA  accStd x1.17  accPeak x1.06  gyrPeak x0.94  gyrMean x1.09
+  subject14 self     LLA  accStd x1.05  accPeak x1.03  gyrPeak x1.20  gyrMean x1.14
+  subject14 self     RLA  accStd x1.00  accPeak x0.99  gyrPeak x1.28  gyrMean x1.19
+  subject15 mutual5  LLA  accStd x0.89  accPeak x0.92  gyrPeak x0.92  gyrMean x0.99
+  subject15 mutual5  RLA  accStd x0.95  accPeak x1.00  gyrPeak x0.92  gyrMean x0.93
+  subject15 mutual6  LLA  accStd x0.95  accPeak x0.97  gyrPeak x0.93  gyrMean x1.04
+  subject15 mutual6  RLA  accStd x0.96  accPeak x1.02  gyrPeak x0.93  gyrMean x0.96
+  subject15 self     LLA  accStd x0.85  accPeak x0.94  gyrPeak x0.92  gyrMean x0.95
+  subject15 self     RLA  accStd x0.83  accPeak x0.92  gyrPeak x0.99  gyrMean x0.88
+  subject16 self     LLA  accStd x0.81  accPeak x0.86  gyrPeak x0.96  gyrMean x1.02
+  subject16 self     RLA  accStd x0.86  accPeak x0.90  gyrPeak x1.05  gyrMean x1.11
+  accStd: gain range x0.55-x1.28, median |change| 15.6%, 70% of session-sensor pairs changed by more than 10%
+  accPeak: gain range x0.74-x1.24, median |change| 8.7%, 45% of session-sensor pairs changed by more than 10%
+  gyrPeak: gain range x0.79-x1.28, median |change| 8.3%, 39% of session-sensor pairs changed by more than 10%
+  gyrMean: gain range x0.80-x1.24, median |change| 7.3%, 32% of session-sensor pairs changed by more than 10%
+
+=== Prediction of the fraction each boundary keeps (E8 method, label-free gain) ===
+MAE = mean absolute error in percentage points; null = assume nothing changes.
+
+[all] units 145652 (subjects 13)
+  MAE model 10.1  null 9.3  (class-conditional gain, uses labels: 3.0)
+  null minus model, subject-cluster bootstrap: -0.8 points [95% CI -1.9, -0.1]
+  model closer than null on 10% of units, null closer on 11%
+  failures (kept >=50% in ideal, <50% displaced): 9326 of 138673 (6.7%)
+  model fail prediction: TP 2663  FP 4442  FN 6663  TN 124905  precision 0.37  recall 0.29
+
+[gini (learned)] units 135707 (subjects 13)
+  MAE model 9.4  null 8.6  (class-conditional gain, uses labels: 2.8)
+  null minus model, subject-cluster bootstrap: -0.9 points [95% CI -1.8, -0.2]
+  model closer than null on 9% of units, null closer on 11%
+  failures (kept >=50% in ideal, <50% displaced): 8012 of 130574 (6.1%)
+  model fail prediction: TP 2155  FP 3860  FN 5857  TN 118702  precision 0.36  recall 0.27
+
+[edge (hand-set-like)] units 9945 (subjects 13)
+  MAE model 20.0  null 20.0  (class-conditional gain, uses labels: 5.6)
+  null minus model, subject-cluster bootstrap: -0.2 points [95% CI -2.8, 2.6]
+  model closer than null on 24% of units, null closer on 22%
+  failures (kept >=50% in ideal, <50% displaced): 1314 of 8099 (16.2%)
+  model fail prediction: TP 508  FP 582  FN 806  TN 6203  precision 0.47  recall 0.39
+
+[self sessions] units 86733 (subjects 13)
+  MAE model 9.5  null 7.8  (class-conditional gain, uses labels: 3.0)
+  null minus model, subject-cluster bootstrap: -1.7 points [95% CI -2.7, -1.0]
+  model closer than null on 8% of units, null closer on 12%
+  failures (kept >=50% in ideal, <50% displaced): 4082 of 81992 (5.0%)
+  model fail prediction: TP 1127  FP 2841  FN 2955  TN 75069  precision 0.28  recall 0.28
+
+[mutual sessions] units 58919 (subjects 3)
+  MAE model 11.0  null 11.7  (class-conditional gain, uses labels: 3.0)
+  null minus model, subject-cluster bootstrap: 0.6 points [95% CI -0.2, 1.3]
+  model closer than null on 13% of units, null closer on 10%
+  failures (kept >=50% in ideal, <50% displaced): 5244 of 56681 (9.3%)
+  model fail prediction: TP 1536  FP 1601  FN 3708  TN 49836  precision 0.49  recall 0.29
+
+[gain changed > 10%] units 68490 (subjects 11)
+  MAE model 11.7  null 10.3  (class-conditional gain, uses labels: 2.9)
+  null minus model, subject-cluster bootstrap: -1.7 points [95% CI -4.3, -0.2]
+  model closer than null on 14% of units, null closer on 16%
+  failures (kept >=50% in ideal, <50% displaced): 5120 of 65407 (7.8%)
+  model fail prediction: TP 2113  FP 3643  FN 3007  TN 56644  precision 0.37  recall 0.41
+
+[gain changed > 20%] units 24154 (subjects 9)
+  MAE model 13.0  null 9.7  (class-conditional gain, uses labels: 2.6)
+  null minus model, subject-cluster bootstrap: -3.7 points [95% CI -8.1, -1.3]
+  model closer than null on 14% of units, null closer on 20%
+  failures (kept >=50% in ideal, <50% displaced): 1666 of 23186 (7.2%)
+  model fail prediction: TP 903  FP 2010  FN 763  TN 19510  precision 0.31  recall 0.54
+
+[edge, gain changed > 10%] units 4647 (subjects 11)
+  MAE model 21.7  null 22.2  (class-conditional gain, uses labels: 5.4)
+  null minus model, subject-cluster bootstrap: -0.3 points [95% CI -6.3, 4.6]
+  model closer than null on 32% of units, null closer on 28%
+  failures (kept >=50% in ideal, <50% displaced): 725 of 3803 (19.1%)
+  model fail prediction: TP 410  FP 434  FN 315  TN 2644  precision 0.49  recall 0.57
+
+=== Margin: is a threshold near its class median more fragile? ===
+  gini: units 130574, median margin |ln k*| 0.443 (k* within x1.56 of 1), fail rate 6.1%, mean drop 5.2 points
+  edge: units 8099, median margin |ln k*| 0.180 (k* within x1.20 of 1), fail rate 16.2%, mean drop 9.5 points
+  all: Spearman(margin, drop) = -0.09
+    margin 0.00-0.05 (k* within x1.00-x1.05 of 1): units 41, fail rate 17.1%, mean drop 2.7 points
+    margin 0.05-0.10 (k* within x1.05-x1.11 of 1): units 2589, fail rate 18.4%, mean drop 11.7 points
+    margin 0.10-0.20 (k* within x1.11-x1.22 of 1): units 15382, fail rate 16.1%, mean drop 12.2 points
+    margin 0.20-0.40 (k* within x1.22-x1.49 of 1): units 45890, fail rate 9.6%, mean drop 7.7 points
+    margin 0.40-0.80 (k* within x1.49-x2.23 of 1): units 56917, fail rate 3.2%, mean drop 2.9 points
+    margin 0.80-10.00 (k* within x2.23-x22026.47 of 1): units 17854, fail rate 0.8%, mean drop 0.7 points
+
+=== Critical-gain rule on the class median (does gain cross k*?) ===
+  label-free gain crosses k*: 3714 units; of these 1018 failed (27%)
+  gain does not cross k*: 134959 units; of these 8308 failed (6.2%)

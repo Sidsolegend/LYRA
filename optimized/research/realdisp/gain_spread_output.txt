@@ -1,0 +1,25 @@
+=== Test 1: spread of per-activity gains within a session (SD of ln gain across activities) ===
+noise baseline = ideal session vs itself, odd vs even windows of each activity
+  accStd   displaced: median SD 0.271 (typical class gain spread x1.31)   noise: median SD 0.097 (x1.10)   displaced > noise median in 100% of 44 session-sensor pairs
+  accPeak  displaced: median SD 0.169 (typical class gain spread x1.18)   noise: median SD 0.084 (x1.09)   displaced > noise median in 93% of 44 session-sensor pairs
+  gyrPeak  displaced: median SD 0.234 (typical class gain spread x1.26)   noise: median SD 0.111 (x1.12)   displaced > noise median in 100% of 44 session-sensor pairs
+  gyrMean  displaced: median SD 0.224 (typical class gain spread x1.25)   noise: median SD 0.073 (x1.08)   displaced > noise median in 100% of 44 session-sensor pairs
+  (each displaced session also contains behaviour change, so part of this spread is not displacement)
+
+=== Test 2: does the label-free model's error grow with the class/session gain mismatch? ===
+  units 145652; Spearman(mismatch, model error) = 0.15; Spearman(mismatch, null error) = 0.10
+    mismatch 0.00-0.05 (class gain within x1.00-x1.05 of session gain): units 30464 (21%), MAE model 3.6 vs null 6.2; null minus model 2.6 [95% CI 1.6, 3.3]
+    mismatch 0.05-0.10 (class gain within x1.05-x1.11 of session gain): units 28885 (20%), MAE model 5.4 vs null 6.2; null minus model 0.8 [95% CI 0.1, 1.4]
+    mismatch 0.10-0.20 (class gain within x1.11-x1.22 of session gain): units 39068 (27%), MAE model 8.8 vs null 7.3; null minus model -1.5 [95% CI -2.0, -1.2]
+    mismatch 0.20-0.40 (class gain within x1.22-x1.49 of session gain): units 34496 (24%), MAE model 15.7 vs null 12.4; null minus model -3.3 [95% CI -4.3, -2.6]
+    mismatch 0.40-10.00 (class gain within x1.49-x22026.47 of session gain): units 12739 (9%), MAE model 25.5 vs null 22.1; null minus model -3.9 [95% CI -10.2, 0.1]
+  restricted to units whose session gain changed by more than 10%:
+    mismatch 0.00-0.05: units 10816, MAE model 4.0 vs null 9.6; null minus model 5.5 [95% CI 4.5, 6.4]
+    mismatch 0.05-0.10: units 11476, MAE model 5.7 vs null 7.7; null minus model 1.9 [95% CI 0.7, 2.7]
+    mismatch 0.10-0.20: units 19141, MAE model 9.7 vs null 7.4; null minus model -2.4 [95% CI -3.9, -1.6]
+    mismatch 0.20-0.40: units 19367, MAE model 16.1 vs null 11.1; null minus model -5.2 [95% CI -7.6, -3.8]
+    mismatch 0.40-10.00: units 7690, MAE model 25.6 vs null 20.3; null minus model -6.0 [95% CI -16.7, 0.3]
+
+=== Test 3: LYRA for comparison (per-class gains from mechanism_output.txt) ===
+  accStd: gains (0.61, 0.69, 0.67), SD of ln gain 0.053 (x1.05)
+  peakGyro: gains (0.92, 1.01, 0.95), SD of ln gain 0.039 (x1.04)
