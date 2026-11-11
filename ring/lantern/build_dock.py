@@ -135,8 +135,11 @@ cuts.append(ycyl(1.6 if RINGV == 'v1' else WIRE_R, _y, Y_DISC + 13.0, x=(6.0 if 
 # hall-sensor pocket right behind the emblem (feels the ring's gem-04 magnet when you press the
 # worn ring to the emblem -> lantern plays the "charge" show) + its wire channel back along the peg
 HALL = (5.0, 4.5, 3.5)     # pocket x, y, z (fits an A3144-style TO-92 or a tiny SMD hall board)
-cuts.append(bx(-HALL[0] / 2, HALL[0] / 2, Y_TIP + 1.2, Y_TIP + 1.2 + HALL[1], CZ - HALL[2] / 2, CZ + HALL[2] / 2))
-cuts.append(ycyl(1.2, Y_TIP + 1.2, 9.0, x=0.0, z=CZ + 1.0, sections=24))
+# front wall of the pocket: v1 1.2 mm. v1.5 0.5 mm: the emblem rim stands 1.8 mm proud of this centre face, so the
+# ring's magnet (1 mm under its gem) is already ~3.3 mm from the sensor with a 0.5 mm wall; every 0.5 mm matters
+HALL_WALL = 1.2 if RINGV == 'v1' else 0.5
+cuts.append(bx(-HALL[0] / 2, HALL[0] / 2, Y_TIP + HALL_WALL, Y_TIP + HALL_WALL + HALL[1], CZ - HALL[2] / 2, CZ + HALL[2] / 2))
+cuts.append(ycyl(1.2, Y_TIP + HALL_WALL, _y, x=0.0, z=CZ + 1.0, sections=24))
 dock = trimesh.boolean.difference([dock] + cuts, engine=ENG)
 
 # ---------------------------------------------------------------- fit check against the real ring
@@ -239,7 +242,7 @@ if RINGV == 'v15':
     peg_part = trimesh.boolean.intersection([dock, bx(-30, 30, Y_TIP - 5, Y_DISC, -30, 30)], engine=ENG)
     peg_part = trimesh.boolean.union([peg_part, plug_body(PLUG_R, Y_DISC, Y_DISC + PLUG_LEN)], engine=ENG)
     ROD_L = 3.0
-    peg_cuts = [ycyl(WIRE_R, 9.0, Y_DISC, x=0.0, z=CZ, sections=24),                 # wires: pogo/hall pocket -> plug
+    peg_cuts = [ycyl(WIRE_R, _y, Y_DISC, x=0.0, z=CZ, sections=24),                  # wires: pogo/hall pocket -> plug
                 ycyl(5.6, Y_DISC - 3.0, Y_DISC + PLUG_LEN - ROD_L, sections=64)]     # wire cavity behind the rods
     for r, a, _ in CONTACTS:
         peg_cuts.append(ycyl(1.05, Y_DISC + PLUG_LEN - ROD_L - 0.5, Y_DISC + PLUG_LEN + 1, x=r * np.cos(a), z=CZ + r * np.sin(a), sections=32))

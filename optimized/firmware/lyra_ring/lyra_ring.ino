@@ -1,5 +1,5 @@
 // =============================================================================
-// LYRA - RING BUILD   (ESP32-C3FH4 ring PCB: LSM6DS3TR-C, 2x TTP223, LED, coin motor)
+// LYRA - RING BUILD   (ESP32-C3FH4 ring PCB. v1.5: LSM6DSV, 1x TTP223, LED, motor; v1: LSM6DS3TR-C, 2x TTP223)
 // =============================================================================
 // Everything the ring does on its own, plus a small BLE text protocol that the phone app
 // and the lantern dock both speak.
@@ -30,7 +30,7 @@
 #define LYRA_PIN_LED 8
 #define LYRA_LED_ACTIVE_LOW 1
 #else
-#define LYRA_PIN_LED 10                 // ring PCB: GPIO10 -> 100R -> green LED (active high)
+#define LYRA_PIN_LED 10                 // ring PCB: GPIO10 -> 33R -> green LED (active high)
 #define LYRA_LED_ACTIVE_LOW 0
 #endif
 
@@ -236,9 +236,14 @@ void setup() {
   ledInit(); hapticInit(); touchInit(); powerPinsInit();
   WakeReason wr = wakeReason();
 
-  if (!lsmBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL)) Serial.println("# LSM6 IMU not found - check I2C");
-  touchSetSinglePad(lsmIsDSV);                     // v1.5 board (LSM6DSV) has one touch pad, no swipe
-  powerSetBoardV15(lsmIsDSV);                      // ...and its charger status on GPIO1
+  bool imuOk = lsmBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
+  if (!imuOk) Serial.println("# LSM6 IMU not found - check I2C (running as a v1.5 board: touch + charging still work)");
+  // Board type: v1 only if its LSM6DS3TR-C answers. Anything else (LSM6DSV, or no IMU at all) is a v1.5 board, the
+  // only one built: with no IMU the old rule fell back to v1 and read the v1.5 charger line (GPIO1, held high by R31)
+  // as a second touch pad held down - phantom touches, and an instant wake from every deep sleep.
+  bool boardV15 = !imuOk || lsmIsDSV;
+  touchSetSinglePad(boardV15);                     // v1.5 board has one touch pad, no swipe
+  powerSetBoardV15(boardV15);                      // ...and its charger status on GPIO1
   batteryUpdate();                                 // after the board check: v1 / v1.5 use different charger pins
   lsmKnocked();                                    // clear the latched knock that woke us
 
@@ -273,7 +278,7 @@ void setup() {
   }
 
   Serial.println("# hold still - gyro zero...");
-  lsmCalibrateGyro(bias);
+  if (imuOk) lsmCalibrateGyro(bias);               // (no IMU: skip the 10 s of retries)
   loadConfigNVS();
   bleInit();
   wdtInit();

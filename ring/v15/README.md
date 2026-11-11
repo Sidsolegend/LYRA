@@ -8,7 +8,7 @@ face, battery hidden under the board (layout A).
 
 | | v1.5 | v1 |
 |---|---|---|
-| overall | 24.0 x 21.2 x 29.2 mm | 26.4 x 29.7 x 29.6 mm |
+| overall | 24.4 x 21.2 x 29.2 mm | 26.4 x 29.7 x 29.6 mm |
 | face above the finger | 7.9 mm | 7.7 mm |
 | under the palm | 1.4 mm | 2.0 mm |
 
@@ -31,6 +31,9 @@ Upload the files from `kicad/jlc/`:
 - **Stackup:** the 0.2 mm antenna feed is ~45–50 Ω only over 3313's thin (~0.1 mm) prepreg. On 7628 it's ~70 Ω.
 - **Surface finish:** ENIG gives flatter pads for the 0.5 mm-pitch ESP32, the IMU and the 1 × 1 mm regulator. Take it if it keeps the total under $70; otherwise HASL is fine.
 - Before paying, check the placement preview: the LED and diode polarity, the pin-1 dots, and U2 (rotated 90° on the board).
+- In JLC's gerber viewer, check the layer order: inner layer 1 is the solid ground plane (`In1_Cu.g1`), inner layer 2 has tracks (`In2_Cu.g2`).
+- The board is 20 mm and full of copper. If the order page offers tooling holes / edge rails, choose **edge rails added by JLCPCB**
+  and write in the remark: "No tooling holes inside the board outline."
 
 The 4 bottom parts you solder (`kicad/jlc/hand_parts_lcsc.csv`) and the motor come from LCSC, in the same
 checkout. See `PARTS_TO_BUY.md`.
@@ -98,8 +101,8 @@ tallest of them stands 1.64 mm (from the 3D check).
 8. **Into the band:** lower the board with the battery and motor hanging on their wires. The battery goes into
    its pocket under the board, and the motor goes straight down through its slot beside the face. The board
    rests on its ledge, and the rods drop into their holes.
-9. **Motor lid:** glue `6_motor_lid` into the slot over the motor. It hangs on a lip, and its top is flush
-   with the housing. Then glue on the face plate, diffuser, lens and gems.
+9. **Motor lid:** glue `6_motor_lid` over the motor: its plug drops into the slot, and its cap sits on the housing's
+   walls, flush on top and on the outside.
 
 ### Wired pads (bottom side)
 - **B+ / B−** to the battery: 301012, turned 90°.
@@ -114,7 +117,7 @@ tallest of them stands 1.64 mm (from the 3D check).
 | 2_face_plate_PRINT | face down, no supports |
 | 3_diffuser_PRINT | white/natural, plug down |
 | 4_gems_PRINT, 5_lens_PRINT | translucent green, flat side down |
-| 6_motor_lid_PRINT | flat top on the bed, no supports (small: 3.0 x 12.6 x 2.7 mm) |
+| 6_motor_lid_PRINT | flat top on the bed, no supports (small: 3.6 x 14.4 x 2.7 mm) |
 | t2_board_dummy_tallest_parts | 1.0 mm board + 1.54 mm tallest-part envelope |
 | t3_battery_dummy_301012, t4_motor_dummy | stand-ins |
 | t5_hole_test_v15 | brass rod 2.0 / 2.1 / 2.2, pogo 1.5 / 1.6 / 1.7, magnet 3.1 / 3.2 / 3.3 (see `TESTING.md`) |
@@ -143,6 +146,11 @@ Assembled view (look only): `RING=v15 python make_lantern_assembled.py` writes `
 - Zero collisions.
 - **Ring charge pogos (in the peg):** each pin drops in tip-first through an access hole in the peg's back and sits
   on a step, with its tip 0.8 mm proud. Solder its wire first, then fill the hole with epoxy.
+- **Hall sensor (A3144, in the peg tip):** the pocket's front wall is 0.5 mm. With the ring's face on the emblem, the
+  magnet is still ~3.8 mm from the sensor (the emblem's rim stands 1.8 mm proud), which is about 15 mT from a 3 x 1 mm
+  magnet. An A3144 may need up to 35 mT, so run TESTING.md 2.8 before gluing anything.
+  - The A3144 only reacts to **one pole**: find which magnet face switches it, and glue the magnet into the ring that way up.
+  - Touch the ring's **top green bar** (the magnet is under it) to the emblem's centre, not the ring's middle.
 - **Peg joint: pogo contacts + quarter-turn bayonet.** The magnetic connector can't fit the 24 mm centre disc.
   - Plug end: three 2 mm brass rods (3.5 mm long), glued flush: GND in the centre, 5 V at 2.6 mm out, hall
     signal at 5.0 mm out (opposite side).
@@ -163,6 +171,7 @@ Assembled view (look only): `RING=v15 python make_lantern_assembled.py` writes `
 | `build_ring.py`, `check_board_3d.py` | ring fit and assembly order; the real board in the ring |
 | `fit_assembly.py` (+ `dump_pads.py`) | the build as it really goes together: hand-soldered parts sitting 0.15 mm high, solder fillets, wire joints, rod solder rings, Kapton, clearance margins against printing tolerance, and the battery / motor leads routed as 0.6 mm wires by a 3D path search |
 | `build_dock.py` | dock collisions, twist stop, sliding the ring on, bayonet slide-in and turn path (fails the run on any of them) |
+| `thin_walls.py` | printability: finds walls under 0.45 mm in any STL (run it on `out/A/*.stl` and the dock parts after a change) |
 
 Numbers marked "(est.)" at the top of `sim_power.py` are typical values, not the exact parts' datasheets. Measure
 them on the first board (the cell's internal resistance matters most) and re-run.

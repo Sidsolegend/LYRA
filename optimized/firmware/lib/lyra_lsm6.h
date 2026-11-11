@@ -131,6 +131,14 @@ inline bool lsmBringUp(int sda, int scl, int attempts = 10) {
     Serial.print("# LSM6 WHO_AM_I="); Serial.print(who, HEX); Serial.println(" (want 6A or 70), retry");
     delay(100);
   }
+  // Something answers at 0x6A with another ID: an LSM6DSV-family variant (the JLC part is listed as "LSM6DSVE";
+  // the family shares one register map, e.g. 16X / 32X are 70h, 80X / 320X 73h). Run it as an LSM6DSV, don't lose the IMU.
+  uint8_t who = lsmReg(0x0F);
+  if (who != 0x00 && who != 0xFF) {
+    lsmIsDSV = true;
+    Serial.print("# LSM6 unknown WHO_AM_I="); Serial.print(who, HEX); Serial.println(": treating it as an LSM6DSV-family part");
+    lsmConfigureRun(); return true;
+  }
   return false;
 }
 

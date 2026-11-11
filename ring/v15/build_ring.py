@@ -30,6 +30,7 @@ GEM_T = 1.0                 # gems / lens thickness (flush with the rims, 0.1 pr
 FRAME_WALL = 0.8            # side wall round the board cavity
 BOT_H = 1.1 + 0.6           # bottom parts: U5 (SOT-23-5) is 1.64 mm in the 3D check; hand soldering sits higher -> 2.0 mm room
 WIRE_POCKET = 1.0           # solder-joint pockets for battery / motor wires under the board
+DIVIDER = 0.5               # wall between the cell and the motor: one full nozzle line (0.3 mm doesn't print: sim/thin_walls.py)
 MOTOR = (4.5, 11.6, 4.5)    # LCM04084521-B1 (LCSC C2992359): x across, y along the finger, z; wires soldered on
 MOTOR_CLR = 0.2
 MOTOR_DROP = 0.8            # motor sits this much lower: the M+ pad (and its wire joint) is over the motor's top
@@ -149,7 +150,7 @@ for name, th, wt, wy, t in parts:
 mw, ml, mh = MOTOR[0] + 2 * MOTOR_CLR, MOTOR[1] + 2 * MOTOR_CLR, MOTOR[2] + MOTOR_CLR + MOTOR_DROP
 mfloor = PCB_BOT - mh
 if VARIANT == 'A':
-    mx0 = BC_X + BAT[0] / 2 + BAT_CLR + 0.3; mx1 = mx0 + mw
+    mx0 = BC_X + BAT[0] / 2 + BAT_CLR + DIVIDER; mx1 = mx0 + mw
 else:
     xs_ = np.linspace(0, 14, 1401); mx1 = -float(xs_[np.argmax([skin_z(BC_X - x) <= mfloor for x in xs_])]) + BC_X; mx0 = mx1 - mw
     mx0, mx1 = min(mx0, mx1), max(mx0, mx1)
@@ -191,13 +192,15 @@ for x, y in CHARGE: rods = rods + zcyl(x, y, CHARGE_D / 2, BC_Z, PCB_BOT + 0.01)
 B2 = (B1 + houses + ch_house) - cyl_y(RB, Y0, Y1) - cavity - void - pockets - channel - riser - rods - motor_pk
 # motor lid: the motor is wider than the face outline on its side, so it drops in through its own footprint and the
 # part of that opening outside the board cavity is closed by a separate glue-in lid (6_motor_lid). The lid hangs on a
-# 1.0 mm deep lip (0.4 mm into the end walls, 0.3 mm into the outer wall) and its top is flush with the housing.
-LID_CLR = 0.1
+# is a cap: its 1.0 mm thick top covers the housing's 0.6 mm outer and end walls completely (it IS the housing's top
+# there, flush on the outside), and a plug under it drops into the slot to locate it. No thin rims: a lip let into
+# those walls left 0.2-0.3 mm of wall, which a 0.4 mm nozzle can't print.
+LID_CLR, LID_T, HW = 0.1, 1.0, 0.6            # plug clearance, cap thickness, housing wall the cap sits on
 ly0, ly1 = my0 - ml / 2, my0 + ml / 2 + MOTOR_LEAD
-lid_hole = box(mx0, mx1, ly0, ly1, PCB_BOT - 0.01, CEIL + 1) + box(mx0, mx1 + 0.3, ly0 - 0.4, ly1 + 0.4, CEIL - 1.0, CEIL + 1)
+lid_hole = box(mx0, mx1, ly0, ly1, PCB_BOT - 0.01, CEIL + 1) + box(mx0, mx1 + HW + 0.01, ly0 - HW - 0.01, ly1 + HW + 0.01, CEIL - LID_T, CEIL + 1)
 B2 = B2 - lid_hole
 lid = (box(mx0, mx1 - LID_CLR, ly0 + LID_CLR, ly1 - LID_CLR, PCB_BOT, CEIL)
-       + box(mx0, mx1 + 0.3 - LID_CLR, ly0 - 0.4 + LID_CLR, ly1 + 0.4 - LID_CLR, CEIL - 1.0 + LID_CLR, CEIL)) - prism(cav_poly, PCB_BOT - 1, CEIL + 1)
+       + box(mx0, mx1 + HW, ly0 - HW, ly1 + HW, CEIL - LID_T + LID_CLR, CEIL)) - prism(cav_poly, PCB_BOT - 1, CEIL + 1)
 band = to_tm(B2); _pcs = sorted(band.split(only_watertight=False), key=lambda p: -abs(p.volume))
 band = _pcs[0]
 assert len(_pcs) < 2 or abs(_pcs[1].volume) < 1.0, 'band split into pieces: %s' % [round(abs(p.volume), 1) for p in _pcs[:3]]
@@ -233,7 +236,8 @@ LED_XY = (BC_X, -1.0)
 base_poly = window.buffer(0.6, join_style=2).intersection(cav_poly)             # diffuser base just wider than the window
 D = (prism(base_poly, PCB_TOP + 0.02, CEIL) + prism(window.buffer(-0.15, join_style=2), CEIL - 0.01, SLOT_FLOOR - 0.03))
 flat = TOUCH_ZONE.buffer(0.3, join_style=2)                                      # solid over the pads
-D = D - (prism(base_poly.buffer(1.0), PCB_TOP, PCB_TOP + POCKET) - prism(flat, PCB_TOP - 1, PCB_TOP + POCKET + 1))
+# pocket right up to the window slab: stopping at the tallest part left a 0.07 mm skin, too thin to print
+D = D - (prism(base_poly.buffer(1.0), PCB_TOP, CEIL + 0.001) - prism(flat, PCB_TOP - 1, CEIL + 1) - prism(window.buffer(-0.15, join_style=2), CEIL - 0.01, CEIL + 1))
 D = D - box(LED_XY[0] - 1.25, LED_XY[0] + 1.25, LED_XY[1] - 0.85, LED_XY[1] + 0.85, PCB_TOP, PCB_TOP + 1.3)   # 0805 LED (along x)
 diffuser = to_tm(D)
 
@@ -275,7 +279,7 @@ check((lid ^ _bm).volume() < 0.05 and (lid ^ to_mf(face)).volume() < 0.05 and
       (lid ^ prism(board_poly, PCB_BOT - 2, PCB_TOP + TOP_H)).volume() < 0.05, 'assembly: lid clears band, face plate and board')
 # motor pocket sealed once the lid is in: above the board's underside, everything over the motor the board doesn't cover
 # (lid shape without its 0.1 mm glue gap: the gap itself is designed, ~2.8 mm3, and filled with glue)
-lid_full = (box(mx0, mx1, ly0, ly1, PCB_BOT, CEIL) + box(mx0, mx1 + 0.3, ly0 - 0.4, ly1 + 0.4, CEIL - 1.0, CEIL)) - prism(cav_poly, PCB_BOT - 1, CEIL + 1)
+lid_full = (box(mx0, mx1, ly0, ly1, PCB_BOT, CEIL) + box(mx0, mx1 + HW, ly0 - HW, ly1 + HW, CEIL - LID_T, CEIL)) - prism(cav_poly, PCB_BOT - 1, CEIL + 1)
 _open = (box(mx0, mx1, ly0, ly1, PCB_BOT + 0.05, CEIL - 0.05) - prism(cav_poly, PCB_BOT, CEIL + 1)) - _bm - lid_full
 check(_open.volume() < 0.05, 'motor pocket closed by the lid (open volume %.3f mm3, lid %.0f mm3)' % (_open.volume(), lid.volume()))
 _bb = band.bounds
