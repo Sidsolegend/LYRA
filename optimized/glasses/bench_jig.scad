@@ -161,8 +161,12 @@ module combiner_carriage() difference() {
 }
 
 // ---- combiner holder (origin = peg axis, z = 0 on the platform) ------
+// plate_w / plate_h: the plate this holder takes. A plate shorter than comb_h stands on a
+// raised slot floor, so its centre stays on the optical axis (15 x 15: plate_w = plate_h = 15).
+plate_w = comb_w;  plate_h = comb_h;
 comb_slot = comb_t + 0.3;
-post_in = comb_w / 2 + 0.25;           // inner face of each post
+post_in = plate_w / 2 + 0.25;          // inner face of each post
+plate_floor = slot_floor + (comb_h - plate_h) / 2;
 module combiner_holder() rotate(45) difference() {
   union() {
     cylinder(r = 7.5, h = 2);
@@ -170,14 +174,14 @@ module combiner_holder() rotate(45) difference() {
       translate([0, -1.5, 0]) cube([eps, 3, 2]);
       translate([scale_r0 - 0.3, 0, 0]) cylinder(d = 0.4, h = 2, $fn = 8);
     }
-    translate([-(post_in + 3), -2, 0]) cube([2 * (post_in + 3), 4, slot_floor + 1.5]);
+    translate([-(post_in + 3), -2, 0]) cube([2 * (post_in + 3), 4, plate_floor + 1.5]);
     for (s = [-1, 1]) translate([s > 0 ? post_in : -post_in - 3, -2, 0])
-      cube([3, 4, slot_floor + comb_h + 1]);
+      cube([3, 4, plate_floor + plate_h + 1]);
   }
   translate([0, 0, -eps]) cylinder(d = peg_d + peg_fit, h = peg_h + 0.3);
   translate([0, 0, peg_h + 0.3 - eps]) cylinder(d1 = peg_d + peg_fit, d2 = 0, h = (peg_d + peg_fit) / 2);   // 45 deg roof
   // the combiner stands in a slot along the bar and up both posts
-  translate([-(post_in + 1.5), -comb_slot / 2, slot_floor]) cube([2 * post_in + 3, comb_slot, comb_h + 5]);
+  translate([-(post_in + 1.5), -comb_slot / 2, plate_floor]) cube([2 * post_in + 3, comb_slot, plate_h + 5]);
 }
 
 // ---- assembly ---------------------------------------------------------
