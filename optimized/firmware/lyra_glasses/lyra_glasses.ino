@@ -8,6 +8,8 @@
 //   EVT FLICK,*      -> next cue            TOUCH SWIPE,LR -> next cue
 //   EVT TWIST,*      -> previous cue        TOUCH SWIPE,RL -> previous cue
 //   EVT PINCH        -> blank / unblank     TOUCH DOUBLE,* -> restart the timer
+// Built with -DLYRA_VISION (XIAO Sense, see lyra_vision.h) a pinch takes a photo instead
+// and the answer replaces the cue for a few seconds; BLANK still works as a command.
 // Gestures only arrive while the ring is armed (double flick) or in clutch mode, which is
 // the one to present with: gestures count only while the thumb is on the emblem. Touch
 // LONG/TAP are ignored here because holding the emblem for clutch produces them.
@@ -21,18 +23,24 @@
 // OLED: 0.42" 72x40 SSD1306 by default (a 72x40 window inside the 128x64 controller RAM);
 // build with -DLYRA_OLED_128X32 for the 0.91" strip.
 //
-// Script: plain text over USB serial (tools/glasses_send_script.py), kept in LittleFS,
+// Script: plain text over USB serial or Bluetooth (tools/glasses_send_script.py), kept in LittleFS,
 // parsed by lyra_cues.h (host-tested in tests/test_glasses_cues.py).
 //   ## Title        starts a new slide (the title itself is not shown)
 //   text lines      one cue; a blank line ends it. Words wrap to the screen width;
 //                   text past the 4th line is cut (the loader prints a warning).
-// Serial commands (115200, USB CDC On Boot must be Enabled):
+// Commands, over USB serial (115200, USB CDC On Boot must be Enabled) or Bluetooth:
 //   SCRIPT ... END   replace the script        NEXT | BACK | BLANK | RESET   as gestures
 //   MIRROR H|V 0|1   flip for the combiner     OFFSET <x> <y>   panel window in RAM
 //   CONTRAST <0-255> brightness                TEST   border + centre cross for alignment
 //   RING <cmd>       forward to the ring (e.g. RING CLUTCH 1)        INFO   state dump
+//   BATT 1|0         battery gauge fitted / not fitted
 // Mirror, offset and contrast are saved in NVS.
 // Auto-off: 10 min with no ring and no serial command -> deep sleep until power-cycled.
+//
+// Battery gauge (optional): two 220k resistors in series from the switched battery + to
+// GND, their midpoint to D0. Then send BATT 1 once. INFO shows the level, the ring mark
+// flashes '!' under 10 %, and the glasses switch off when the cell is empty. Without the
+// resistors leave it off (BATT 0, the default): a floating pin reads nonsense.
 // =============================================================================
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -41,6 +49,7 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include "lyra_cues.h"
+#include "../lib/lyra_lipo.h"
 
 #define SVC_UUID "6E400201-B5A3-F393-E0A9-E50E24DCCA9E"
 #define RX_UUID  "6E400202-B5A3-F393-E0A9-E50E24DCCA9E"
@@ -48,6 +57,7 @@
 
 static constexpr int PIN_SDA = 5, PIN_SCL = 6;           // XIAO D4 / D5
 static constexpr uint8_t OLED_ADDR = 0x3C;
+static constexpr int PIN_VBAT = 1;                       // XIAO D0 (ADC1), 220k/220k divider
 
 #ifdef LYRA_OLED_128X32
 static constexpr int RAM_W = 128, RAM_H = 32, W = 128, H = 32;
@@ -67,18 +77,21 @@ Preferences prefs;
 bool mirrorH = true, mirrorV = false;                     // one 45 deg reflection: mirror H
 int  offX = DEF_OFF_X, offY = DEF_OFF_Y;
 uint8_t contrast = 255;                                   // the combiner loses most of the light
+bool battOn = false;                                      // divider fitted (BATT 1)
 
 void loadSettings() {
   prefs.begin("glasses", true);
   mirrorH = prefs.getBool("mirH", mirrorH); mirrorV = prefs.getBool("mirV", mirrorV);
   offX = prefs.getInt("offX", offX); offY = prefs.getInt("offY", offY);
   contrast = prefs.getUChar("contrast", contrast);
+  battOn = prefs.getBool("batt", battOn);
   prefs.end();
 }
 void saveSettings() {
   prefs.begin("glasses", false);
   prefs.putBool("mirH", mirrorH); prefs.putBool("mirV", mirrorV);
   prefs.putInt("offX", offX); prefs.putInt("offY", offY); prefs.putUChar("contrast", contrast);
+  prefs.putBool("batt", battOn);
   prefs.end();
 }
 
@@ -87,9 +100,8 @@ using cues::Cue;
 Cue* cues_ = nullptr;                                     // MAX_CUES x 90 B = ~18 KB of heap
 int cueCount = 0, slideCount = 0, cur = 0;
 
-void onCueCut(int cueNo, int lineNo) {
-  Serial.printf("! cue %d (near line %d) is cut after %d lines\n", cueNo, lineNo, CUE_LINES);
-}
+void say(const char* fmt, ...);                            // USB serial + BLE host, defined with the host link
+void onCueCut(int cueNo, int lineNo) { say("! cue %d (near line %d) is cut after %d lines", cueNo, lineNo, CUE_LINES); }
 
 void loadScript() {
   cues::Parser p;
@@ -102,12 +114,38 @@ void loadScript() {
   if (f) f.close();
   p.finish();
   cueCount = p.count; slideCount = p.slides();
-  if (p.dropped) Serial.printf("! script cut at %d cues\n", MAX_CUES);
-  Serial.printf("# script: %d cues, %d slides\n", cueCount, slideCount);
+  if (p.dropped) say("! script cut at %d cues", MAX_CUES);
+  say("# script: %d cues, %d slides", cueCount, slideCount);
+}
+
+// ---- battery gauge (optional divider on D0) ---------------------------------------------
+int battMv = 0;
+uint8_t battPct = 100, battEmptyReads = 0;
+static constexpr uint8_t BATT_LOW_PCT = 10;
+bool battLow() { return battOn && battMv > 0 && battPct <= BATT_LOW_PCT; }
+void battUpdate() {
+  if (!battOn) return;
+  uint32_t sum = 0;
+  for (int i = 0; i < 8; i++) sum += analogReadMilliVolts(PIN_VBAT);
+  int mv = (int)(sum / 8) * 2;                            // 220k/220k divider
+  battMv = battMv ? (battMv * 3 + mv) / 4 : mv;           // light smoothing
+  battPct = lyra::lipoPercent(battMv);
+  battEmptyReads = battPct == 0 ? battEmptyReads + 1 : 0;
 }
 
 // ---- display --------------------------------------------------------------------------
 bool blanked = false, testPattern = false;
+// A short message shown in place of the cue until it expires or a gesture dismisses it
+// (the vision build's answers; also usable for notices).
+Cue notice;
+uint32_t noticeUntilMs = 0;
+bool noticeUp() { return noticeUntilMs && (int32_t)(noticeUntilMs - millis()) > 0; }
+void draw();
+void showAnswer(const char* text, uint32_t ms) {
+  cues::wrap(text, COLS, CUE_LINES, &notice);
+  noticeUntilMs = millis() + ms; if (!noticeUntilMs) noticeUntilMs = 1;
+  draw();
+}
 uint32_t timerStartMs = 0;                                // 0 = not started
 bool ringConnected = false, ringArmed = false;
 // Left on in a bag, BLE scanning drains a 250 mAh cell in a few hours. With no ring and no
@@ -139,12 +177,15 @@ void draw() {
     oled.drawFastHLine(x0 + W / 2 - 4, y0 + H / 2, 9, SSD1306_WHITE);
     oled.drawFastVLine(x0 + W / 2, y0 + H / 2 - 4, 9, SSD1306_WHITE);
     oled.setCursor(x0 + 2, y0 + 2); oled.print("TEST");
+  } else if (noticeUp()) {
+    for (int i = 0; i < notice.lines; i++) { oled.setCursor(x0, y0 + 8 * i); oled.print(notice.text[i]); }
   } else if (!blanked && cueCount) {
     const Cue& c = cues_[cur];
     for (int i = 0; i < c.lines; i++) { oled.setCursor(x0, y0 + 8 * i); oled.print(c.text[i]); }
     char st[cues::MAX_COLS + 1];
     uint32_t s = timerStartMs ? (millis() - timerStartMs) / 1000 : 0;
     char mark = !ringConnected ? '?' : (ringArmed ? '*' : '-');
+    if (battLow() && (millis() / 1000) % 2) mark = '!';
     snprintf(st, sizeof(st), "S%d/%d", c.slide, slideCount);
     oled.setCursor(x0, y0 + 8 * CUE_LINES); oled.print(st);
     // "S12/20*04:12" = 12 chars: just fits the 72 px glass
@@ -156,16 +197,23 @@ void draw() {
 
 // ---- actions --------------------------------------------------------------------------
 // While blanked, next/back only bring the current cue back, so a stray gesture never skips.
-void next() { if (blanked) { blanked = false; return; } if (!timerStartMs) timerStartMs = millis(); if (cur < cueCount - 1) cur++; }
-void back() { if (blanked) { blanked = false; return; } if (cur > 0) cur--; }
-void toggleBlank() { blanked = !blanked; }
+void next() { if (noticeUp()) { noticeUntilMs = 0; return; } if (blanked) { blanked = false; return; } if (!timerStartMs) timerStartMs = millis(); if (cur < cueCount - 1) cur++; }
+void back() { if (noticeUp()) { noticeUntilMs = 0; return; } if (blanked) { blanked = false; return; } if (cur > 0) cur--; }
+void toggleBlank() { if (noticeUp()) { noticeUntilMs = 0; return; } blanked = !blanked; }
+
+void say(const char* fmt, ...);
+#include "lyra_vision.h"                                  // empty unless built with -DLYRA_VISION
 
 void handleRingLine(const char* s) {
   Serial.print("ring: "); Serial.println(s);
   if (!strncmp(s, "EVT ", 4)) ringArmed = true;           // gestures only arrive armed or in clutch
   if (!strncmp(s, "EVT FLICK", 9) || !strcmp(s, "TOUCH SWIPE,LR")) next();
   else if (!strncmp(s, "EVT TWIST", 9) || !strcmp(s, "TOUCH SWIPE,RL")) back();
+#ifdef LYRA_VISION
+  else if (!strcmp(s, "EVT PINCH") || !strcmp(s, "EVT CUSTOM,LOOK")) { if (noticeUp()) noticeUntilMs = 0; else { vision::look(nullptr); return; } }
+#else
   else if (!strcmp(s, "EVT PINCH")) toggleBlank();
+#endif
   else if (!strncmp(s, "TOUCH DOUBLE", 12)) timerStartMs = millis();
   else if (!strcmp(s, "ARMED") || !strcmp(s, "CLUTCH 1")) ringArmed = true;
   else if (!strcmp(s, "DISARMED") || !strcmp(s, "CLUTCH 0")) ringArmed = false;
@@ -210,27 +258,83 @@ bool connectRing() {
 }
 void tellRing(const char* s) { if (ringRx && client && client->isConnected()) ringRx->writeValue((const uint8_t*)s, strlen(s), false); }
 
-// ---- serial commands ------------------------------------------------------------------
-void receiveScript() {
-  File f = LittleFS.open("/script.txt", "w");
-  if (!f) { Serial.println("! cannot write /script.txt"); return; }
-  Serial.println("# send the script, end with a line END");
-  String l; uint32_t t0 = millis();
-  while (millis() - t0 < 30000) {
-    if (!Serial.available()) { delay(1); continue; }
-    l = Serial.readStringUntil('\n'); t0 = millis();
-    String t = l; t.trim();
-    if (t == "END") break;
-    f.println(t);
-  }
-  f.close();
-  loadScript(); draw();
+// ---- host link: the same text commands over USB serial or Bluetooth ---------------------
+// BLE "LYRA-GLASSES" (Nordic-UART style, 6E4003xx): write newline-terminated lines to RX,
+// replies come back on TX. tools/glasses_send_script.py --ble uses it; anything in range
+// can, so do not leave the glasses on next to someone who would enjoy rewriting your talk.
+#define HOST_SVC_UUID "6E400301-B5A3-F393-E0A9-E50E24DCCA9E"
+#define HOST_RX_UUID  "6E400302-B5A3-F393-E0A9-E50E24DCCA9E"
+#define HOST_TX_UUID  "6E400303-B5A3-F393-E0A9-E50E24DCCA9E"
+static constexpr int HOST_LINE = 256;
+NimBLECharacteristic* hostTx = nullptr;
+volatile bool hostConnected = false;
+QueueHandle_t hostLines;                                  // write callback -> loop()
+
+// Reply to whoever is listening: USB serial and, if connected, the BLE host.
+void say(const char* fmt, ...) {
+  char b[160];
+  va_list ap; va_start(ap, fmt); int n = vsnprintf(b, sizeof(b) - 1, fmt, ap); va_end(ap);
+  if (n < 0) return;
+  if (n > (int)sizeof(b) - 2) n = sizeof(b) - 2;
+  Serial.println(b);
+  if (hostTx && hostConnected) { b[n] = '\n'; hostTx->setValue((uint8_t*)b, n + 1); hostTx->notify(); }
 }
 
-void handleSerial(String c) {
+class HostServerCB : public NimBLEServerCallbacks {
+  void onConnect(NimBLEServer* sv, NimBLEConnInfo& c) override { hostConnected = true; }
+  void onDisconnect(NimBLEServer* sv, NimBLEConnInfo& c, int reason) override {
+    hostConnected = false; NimBLEDevice::startAdvertising();
+  }
+};
+class HostRxCB : public NimBLECharacteristicCallbacks {
+  char buf[HOST_LINE]; int len = 0;
+  void push() { buf[len] = 0; xQueueSend(hostLines, buf, pdMS_TO_TICKS(2000)); len = 0; }   // waits: back-pressure on a fast sender
+  void onWrite(NimBLECharacteristic* ch, NimBLEConnInfo& c) override {
+    std::string v = ch->getValue();
+    for (char ch_ : v) {
+      if (ch_ == '\n') push();
+      else if (ch_ != '\r') { buf[len++] = ch_; if (len == HOST_LINE - 1) push(); }
+    }
+  }
+};
+void hostInit() {
+  hostLines = xQueueCreate(16, HOST_LINE);
+  NimBLEServer* server = NimBLEDevice::createServer();
+  server->setCallbacks(new HostServerCB());
+  NimBLEService* svc = server->createService(HOST_SVC_UUID);
+  hostTx = svc->createCharacteristic(HOST_TX_UUID, NIMBLE_PROPERTY::NOTIFY);
+  NimBLECharacteristic* rx = svc->createCharacteristic(HOST_RX_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+  rx->setCallbacks(new HostRxCB());
+  svc->start();
+  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+  adv->addServiceUUID(HOST_SVC_UUID); adv->enableScanResponse(true);
+  NimBLEDevice::startAdvertising();
+}
+
+// Script upload: "SCRIPT", the script's lines, "END". Lines go straight to flash.
+File scriptFile;
+bool receiving = false;
+uint32_t receiveMs = 0;
+void finishScript() { scriptFile.close(); receiving = false; loadScript(); draw(); }
+
+void handleLine(String c) {
   c.trim();
+  if (receiving) {
+    receiveMs = millis();
+    if (c == "END") finishScript(); else scriptFile.println(c);
+    return;
+  }
   int a, b;
-  if (c == "SCRIPT") { receiveScript(); return; }
+#ifdef LYRA_VISION
+  if (vision::command(c)) return;
+#endif
+  if (c == "SCRIPT") {
+    scriptFile = LittleFS.open("/script.txt", "w");
+    if (!scriptFile) { say("! cannot write /script.txt"); return; }
+    receiving = true; receiveMs = millis();
+    say("# send the script, end with a line END");
+    return;
+  }
   else if (c == "NEXT") next();
   else if (c == "BACK") back();
   else if (c == "BLANK") toggleBlank();
@@ -241,14 +345,20 @@ void handleSerial(String c) {
   else if (sscanf(c.c_str(), "OFFSET %d %d", &a, &b) == 2) { offX = constrain(a, 0, RAM_W - W); offY = constrain(b, 0, RAM_H - H); saveSettings(); }
   else if (sscanf(c.c_str(), "CONTRAST %d", &a) == 1) { contrast = constrain(a, 0, 255); saveSettings(); applyPanel(); }
   else if (c.startsWith("RING ")) { tellRing(c.substring(5).c_str()); return; }
+  else if (c.startsWith("BATT ")) { battOn = c.endsWith("1"); battMv = 0; battEmptyReads = 0; saveSettings(); battUpdate(); }
   else if (c == "INFO") {
-    Serial.printf("# cue %d/%d slide %d/%d blank %d ring %s%s mirror H%d V%d offset %d %d contrast %u\n",
-                  cur + 1, cueCount, cueCount ? cues_[cur].slide : 0, slideCount, blanked,
-                  ringConnected ? "connected" : "none", ringArmed ? " armed" : "",
-                  mirrorH, mirrorV, offX, offY, contrast);
+    say("# cue %d/%d slide %d/%d blank %d ring %s%s mirror H%d V%d offset %d %d contrast %u",
+        cur + 1, cueCount, cueCount ? cues_[cur].slide : 0, slideCount, blanked,
+        ringConnected ? "connected" : "none", ringArmed ? " armed" : "",
+        mirrorH, mirrorV, offX, offY, contrast);
+    if (battOn) say("# battery %d mV, %u %%", battMv, battPct);
+    else say("# battery gauge off (BATT 1 once the divider is fitted)");
+#ifdef LYRA_VISION
+    vision::info();
+#endif
     return;
   }
-  else { Serial.println("? SCRIPT NEXT BACK BLANK RESET TEST MIRROR OFFSET CONTRAST RING INFO"); return; }
+  else { say("? SCRIPT NEXT BACK BLANK RESET TEST MIRROR OFFSET CONTRAST RING BATT INFO"); return; }
   draw();
 }
 
@@ -260,6 +370,9 @@ void setup() {
   cues_ = (Cue*)calloc(MAX_CUES, sizeof(Cue));
   ringLines = xQueueCreate(8, 64);
   loadSettings();
+#ifdef LYRA_VISION
+  vision::init();
+#endif
   Wire.begin(PIN_SDA, PIN_SCL); Wire.setClock(400000);
   if (!oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR, true, false)) Serial.println("! OLED not found on D4/D5");
   applyPanel();
@@ -267,17 +380,19 @@ void setup() {
   if (!LittleFS.begin(true)) Serial.println("! LittleFS mount failed");
   loadScript(); draw();
   NimBLEDevice::init("LYRA-GLASSES");
+  NimBLEDevice::setMTU(247);
+  hostInit();
   NimBLEScan* scan = NimBLEDevice::getScan();
   scan->setScanCallbacks(new ScanCB()); scan->setActiveScan(true); scan->setInterval(100); scan->setWindow(80);
   startScan();
   Serial.println("# LYRA-GLASSES ready, looking for LYRA-RING");
 }
 
-void powerOff() {
-  Serial.println("# auto-off: no ring for 10 min");
+void powerOff(bool empty) {
+  Serial.println(empty ? "# off: battery empty" : "# auto-off: no ring for 10 min");
   oled.clearDisplay();
-  oled.setCursor(winX(), winY()); oled.print("Off. Switch");
-  oled.setCursor(winX(), winY() + 8); oled.print("off + on.");
+  oled.setCursor(winX(), winY()); oled.print(empty ? "Battery" : "Off. Switch");
+  oled.setCursor(winX(), winY() + 8); oled.print(empty ? "empty." : "off + on.");
   oled.display(); delay(3000);
   oled.ssd1306_command(SSD1306_DISPLAYOFF);               // panel sleep: a few uA
   NimBLEDevice::deinit(true);
@@ -295,9 +410,21 @@ void loop() {
   }
   char line[64];
   while (xQueueReceive(ringLines, line, 0) == pdTRUE) { lastActivityMs = millis(); handleRingLine(line); }
-  if (Serial.available()) { lastActivityMs = millis(); handleSerial(Serial.readStringUntil('\n')); }
-  if (!ringConnected && millis() - lastActivityMs > AUTO_OFF_MS) powerOff();
-  static uint32_t lastTickMs = 0;                         // timer: redraw once a second
-  if (timerStartMs && !blanked && millis() - lastTickMs >= 1000) { lastTickMs = millis(); draw(); }
+  if (Serial.available()) { lastActivityMs = millis(); handleLine(Serial.readStringUntil('\n')); }
+  static char hostLine[HOST_LINE];
+  while (xQueueReceive(hostLines, hostLine, 0) == pdTRUE) { lastActivityMs = millis(); handleLine(hostLine); }
+  if (receiving && millis() - receiveMs > 30000) { say("! script upload timed out"); finishScript(); }
+  if (!ringConnected && !hostConnected && millis() - lastActivityMs > AUTO_OFF_MS) powerOff(false);
+  if (noticeUntilMs && !noticeUp()) { noticeUntilMs = 0; draw(); }      // notice expired: back to the cue
+#ifdef LYRA_VISION
+  vision::service();
+#endif
+  static uint32_t lastBattMs = 0;
+  if (battOn && millis() - lastBattMs >= 10000) {
+    lastBattMs = millis(); battUpdate();
+    if (battEmptyReads >= 3) powerOff(true);              // 30 s at 0 %: stop before the cell's cut-off
+  }
+  static uint32_t lastTickMs = 0;                         // timer (or the low-battery flash): redraw once a second
+  if ((timerStartMs || battLow()) && !blanked && millis() - lastTickMs >= 1000) { lastTickMs = millis(); draw(); }
   delay(5);
 }

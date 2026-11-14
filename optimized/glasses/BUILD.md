@@ -11,6 +11,8 @@ The order matters: each step produces a number the next one needs. Do not print 
 7. [Align it on your face](#7-align-it-on-your-face)
 8. [Present with it](#8-present-with-it)
 9. [When something is wrong](#9-when-something-is-wrong)
+10. [Optional: battery gauge](#10-optional-battery-gauge)
+11. [The vision version](#11-the-vision-version)
 
 ## 1. Buy
 
@@ -20,11 +22,11 @@ Prices are rough estimates; check them. Buy two of the fragile parts.
 | --- | --- | --- | --- |
 | Seeed XIAO ESP32-S3 (plain, not Sense) | 1 | $8 | Comes with a stick-on antenna: you need it |
 | 0.42" OLED, 72x40, SSD1306, I2C, 4 pins | 2 | $7 | |
-| Plano-convex lens, 12 mm diameter, f = 40 mm | 2 | $4 | The one the module uses |
-| Plano-convex lens, 12 mm diameter, f = 25 mm | 1 | $3 | Optional: bigger text, but its edges get cut off in the module |
-| Beamsplitter plate, 50/50, 15 x 15 x 1.1 mm | 2 | $8 | The combiner |
-| Microscope cover slips, 22 x 22 mm | 1 box | $3 | Cheap combiner for the first bench test (dimmer) |
-| Acrylic mirror sheet, 1 mm | 1 | $3 | Fold mirror: cut 14 x 10 mm with a craft knife. A 14 x 10 first-surface glass mirror is better if you can get one cut |
+| Plano-convex lens, **10 mm** diameter, f = 40 mm, 2.3 mm thick | 2 | $4 | The one the module uses. A 12 mm f = 40 also works: set `lens_d = 12` and `lens_edge_t = 2.0` in both .scad files. Smaller than 10 mm does not fit |
+| Watch crystal, flat round, **1 mm**, **15 mm** diameter, clear glass | 1 lot | $2 | Cheap starter combiner for the module and the 15 mm jig holder: dim (about 8 % reflection) but fine for the first build |
+| Beamsplitter plate, 50/50, 15 x 15 x 1.1 mm | 2 | $8 | The brighter combiner, for when the glass one is too dim. It dims your view of the room by half in that corner |
+| Microscope cover slips, 18 x 18 or 22 x 22 mm | 1 box | $3 | Cheap combiner for the first bench test only (dimmer, and too thin for the module: it is about 0.15 mm in a 1.4 mm slot) |
+| Acrylic mirror sheet, **1.6 mm**, silver, one-sided | 1 | $3 | Fold mirror: score and snap to 14 x 10 mm with a craft knife. 1.6 mm is what the slot is cut for; a thinner one would rattle. A first-surface mirror removes the faint second copy of the text, but is hard to find at this size |
 | LiPo 3.7 V, size 401530 (4 x 15 x 30 mm), with protection board | 1 | $5 | About 150 mAh: roughly 3.5 h |
 | Slide switch SS12D00G3 (3 pins, 3 mm lever) | 2 | $1 | |
 | M2 x 10 mm screws | 4 | $1 | Self-tapping, or machine screws driven into the plastic |
@@ -84,20 +86,20 @@ Then unplug USB, connect the battery, and switch on: it should run the same from
 
 ## 3. Optics on the bench jig
 
-**Print** (PETG or PLA, 0.2 mm, no supports, as exported): `stl/bench_rail.stl`, `stl/bench_oled_carriage.stl`, `stl/bench_combiner_carriage.stl`, and a holder: `stl/bench_combiner_holder.stl` for a 22 mm cover slip or `stl/bench_combiner_holder_15.stl` for the 15 mm beamsplitter.
+**Print** (PETG or PLA, 0.2 mm, no supports, as exported): `stl/bench_rail.stl`, `stl/bench_oled_carriage.stl`, `stl/bench_combiner_carriage.stl`, and a holder: `stl/bench_combiner_holder.stl` for a 22 mm cover slip, `stl/bench_combiner_holder_18.stl` for an 18 mm one, or `stl/bench_combiner_holder_15.stl` for the 15 mm beamsplitter or watch glass.
 
 Before printing the OLED carriage, measure your OLED module and set `board_w`, `board_h`, `board_t` and `oled_stack_t` (board back to glass front) in `bench_jig.scad`. The scale only reads true if `oled_stack_t` is right.
 
 **Assemble:**
 
-1. Press the f = 40 lens into the rail, **flat face toward the scale**. The curved side rests on the lip.
+1. Press the 10 mm f = 40 lens into the rail, **flat face toward the scale**. The curved side rests on the lip.
 2. Slide the OLED carriage on from the scale end and push the module into its pocket, glass toward the lens.
 3. Slide the combiner carriage on from the other end, press the holder onto the peg, and stand the combiner in its slot (a cover slip needs a bit of tape).
 4. Press the 1/4"-20 nut in from below and put the jig on a tripod, combiner level with your right eye, about 15 mm in front of your glasses.
 
 **Test**, wearing your glasses, with `MIRROR H 1` (the jig has one reflection):
 
-1. `TEST`. Slide the OLED carriage until the border is sharp while you look at something across the room. **Read the scale: this is `focus`.** Expect about 38 with the f = 40 lens.
+1. `TEST`. Slide the OLED carriage until the border is sharp while you look at something across the room. **Read the scale: this is `focus`.** Expect about 38 with the f = 40 lens (the module shows about 20 degrees of view for a 13 degree screen).
 2. `TEST` again for cues. Read them in room light and near a window. Too faint with the cover slip: switch to the beamsplitter.
 3. Decide whether 12 characters x 4 lines at this size works for you. If not, stop here: a different display or lens changes everything after this step.
 
@@ -191,6 +193,14 @@ python3 firmware/tools/glasses_preview.py talk.txt
 python3 firmware/tools/glasses_send_script.py /dev/cu.usbmodem1101 talk.txt
 ```
 
+Or over Bluetooth from a laptop, with the glasses switched on nearby and no cable:
+
+```bash
+python3 firmware/tools/glasses_send_script.py --ble talk.txt
+```
+
+Anything in Bluetooth range can send the glasses a script or a command; there is no pairing. Switch them off when you are not using them.
+
 **On stage:**
 
 | Gesture (thumb on the emblem) | Does |
@@ -221,3 +231,123 @@ Check the event's rules first: some require presenting without notes or devices.
 | Will not charge | The switch must be on: it sits between the cell and the XIAO |
 | Module slides on the arm | Thin foam tape inside the channel |
 | Image shakes when you move | Cage tongues not glued, or the module is loose on the arm |
+
+## 10. Optional: battery gauge
+
+Two 220k resistors and one wire, as on the left of [wiring_vision.svg](wiring_vision.svg): the resistors in series from the switched battery + (switch pin 1) to GND, their midpoint to D0. They fit in the space above the battery. Then send `BATT 1` once.
+
+| With the gauge | |
+| --- | --- |
+| `INFO` | Shows the battery in mV and percent |
+| Under 10 % | The ring mark on the bottom line flashes `!` |
+| Empty | "Battery empty." and the glasses switch off before the cell's own cut-off |
+
+Without the resistors leave it off (`BATT 0`, the default): the unconnected pin reads nonsense and the glasses would switch off.
+
+## 11. The vision version
+
+A pinch takes a photo, a server on your laptop asks a vision model what it shows, and the answer appears on the OLED and is spoken through a bone-conduction speaker. Build and wear the teleprompter first: this adds a camera, Wi-Fi and audio on top of the same optics, and every one of those is easier to debug when the display already works.
+
+![vision module](renders/vision_outside.png)
+
+### Extra parts
+
+| Part | Qty | Est. | Notes |
+| --- | --- | --- | --- |
+| Seeed XIAO ESP32-S3 **Sense** | 1 | $14 | Replaces the plain XIAO. Comes with the camera board and camera |
+| MAX98357A I2S amplifier board | 1 | $4 | About 18 x 18 mm |
+| Bone-conduction transducer, 8 ohm | 1 | $7 | About 22 x 14.5 x 8 mm: measure yours |
+| 3 mm LED + 220 ohm resistor | 1 | $1 | The capture light. Not optional |
+| LiPo 3.7 V, size 602030 (6 x 20 x 30 mm) | 1 | $6 | About 300 mAh, replaces the 401530 |
+| OV2640 camera on a longer flex (optional) | 1 | $5 | Only if the stock camera's flex does not reach the turret |
+
+### Server
+
+On a laptop on the same Wi-Fi as the glasses (a phone hotspot works):
+
+```bash
+pip install flask anthropic
+```
+
+Test the plumbing first, with no model and no cost. It answers with the photo's size:
+
+```bash
+python3 glasses/server/vision_server.py --backend echo
+```
+
+Then the real thing. It needs an Anthropic API key, and each look is one paid API call:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-... LYRA_VISION_MODEL=<model id> python3 glasses/server/vision_server.py
+```
+
+Set `LYRA_VISION_MODEL` to the id of a vision-capable model from the model list in your API console (the server exits with a message if it is unset), and `ANTHROPIC_API_KEY` to your key. Photos are held in memory for the one request and never written to disk. Speech comes from macOS `say` (or `espeak-ng` on Linux).
+
+### Firmware
+
+Same sketch, built with the vision flag and PSRAM on:
+
+```bash
+arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=cdc,PSRAM=opi --build-property "compiler.cpp.extra_flags=-DLYRA_VISION" firmware/lyra_glasses
+```
+
+```bash
+arduino-cli upload -p /dev/cu.usbmodem1101 --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=cdc,PSRAM=opi firmware/lyra_glasses
+```
+
+Wire the LED, amplifier and transducer as on the right of [wiring_vision.svg](wiring_vision.svg):
+
+| From | To |
+| --- | --- |
+| XIAO D8 | 220 ohm, then LED +; LED - to GND |
+| XIAO D1 | Amp BCLK |
+| XIAO D2 | Amp LRC |
+| XIAO D3 | Amp DIN |
+| XIAO D9 | Amp SD |
+| XIAO 3V3, GND | Amp VIN, GND |
+| Amp + / - | Transducer |
+
+Then, over serial or Bluetooth:
+
+| Send | Does |
+| --- | --- |
+| `WIFI <ssid>,<password>` | The network the laptop is on |
+| `SERVER http://<laptop ip>:8000` | Where the server runs |
+| `LOOK` | Take a photo now and answer "What am I looking at?" |
+| `LOOK what does the label say` | Ask something else |
+| `VOLUME 70`, `SOUND 0` | Speech volume; speech off |
+
+A pinch on the ring does the same as `LOOK`. The answer replaces the cue for 12 seconds, or until your next flick or twist. In this build a pinch no longer blanks the screen; send `BLANK` for that.
+
+### Module
+
+The same `temple_module.scad` with `vision = true`. `verify.py` exports these alongside the teleprompter parts; the cage is the same part for both.
+
+| STL | What changed |
+| --- | --- |
+| `temple_vision_top.stl` | XIAO Sense bay at the front with the camera turret on top (lens and LED holes), a longer battery bay behind it |
+| `temple_vision_bottom.stl` | Matching bottom half |
+| `temple_vision_ear_pod.stl` | Clips onto the arm near your ear and holds the transducer under the arm, facing your head. Prints standing on one end |
+
+Set `sense_t`, `amp_*`, `cam_*` and `trans_*` in the .scad to your parts first: the defaults are typical sizes, not measurements.
+
+![ear pod](renders/ear_pod.png)
+
+The ear pod: the temple arm snaps into the channel at the top, the transducer sits in the cup below it.
+
+Assembly differs from section 6 in four places:
+
+1. The XIAO Sense stands in the **front** bay, USB-C down. Lead the camera up into the turret, lens through the round hole, and hold it with a dab of glue or foam. If the flex does not reach, fit the longer one.
+2. The LED goes in the small hole beside the lens, facing forward.
+3. The battery lies against the inner wall of the rear bay with the amplifier against the outer wall. The switch sits past the battery's end, at the top.
+4. Lead the two transducer wires out through the notch at the back of the housing and along the arm to the ear pod. Stick the transducer into the pod's cup with double-sided tape, face toward your head, and slide the pod along the arm until it rests on the bone just in front of or above your ear.
+
+### Before you wear it around people
+
+- The LED is lit whenever the camera is powered. Do not cover it or remove it.
+- Ask before you point it at someone, and do not use it where cameras are not allowed.
+- Photos go to the vision service you configure. Do not photograph anything you would not send there.
+
+### Not verified yet
+
+The firmware compiles and the server's tests pass, but none of this has run on hardware, and the real model call has not been made from this repo (there was no API key on the machine it was written on). Expect to adjust: whether the stock camera flex reaches the turret, the speech volume, and how firmly the ear pod presses.

@@ -26,14 +26,21 @@
 //     The combiner's position and tilt come from your pupil position and
 //     where you want the text (image_out / image_up).
 //
+//  vision = true builds the camera version instead (XIAO Sense, see BUILD.md): the XIAO moves
+//  to the front under a small turret that holds the camera and its capture LED, a thicker
+//  battery and the speaker amp go behind it, and part "ear_pod" carries the bone-conduction
+//  transducer near your ear.
+//
 //  part = "all" | "top" | "bottom" | "cage"
 //       | "top_print" | "bottom_print" | "cage_print"
 //       | "head_top_print" | "head_bottom_print"   optics end only: fit + optical test
 //       | "clip_coupon"                            10 mm of the arm channel: fit test
-//       | "fc_parts" | "fc_frame" | "fc_beam"      fit checks: must render EMPTY (verify.py)
+//       | "ear_pod" | "ear_pod_print"              vision: transducer holder for the arm
+//       | "fc_parts" | "fc_frame" | "fc_beam" | "fc_pod"   fit checks: must render EMPTY (verify.py)
 // =====================================================================
 
 part = "all";
+vision = false;           // true = camera version
 
 /* [Glasses: MEASURE] */
 arm_t = 4.0;              // temple arm thickness (sideways)
@@ -52,11 +59,11 @@ image_up = 10;            // degrees upward
 
 /* [Optics: from the bench jig] */
 focus = 38.0;             // OLED glass to lens flat face (bench scale reading; f=40 lens)
-lens_d = 12.0;  lens_edge_t = 2.0;  lens_fit = 0.2;  lens_lip = 1.0;
+lens_d = 10.0;  lens_edge_t = 1.7;  lens_fit = 0.2;  lens_lip = 1.0;   // 10 mm f=40 lens, 2.3 mm centre / 1.7 mm edge
 board_w = 12.0;  board_h = 11.0;  oled_stack_t = 2.2;   // 0.42" module: MEASURE yours
 pin_room = 1.0;                                    // behind the board for solder joints
 act_w = 8.6;  act_h = 4.8;                         // lit area of the 0.42" panel
-mirror_w = 14;  mirror_h = 10;  mirror_t = 1.0;    // fold mirror (1 mm acrylic mirror, cut to size)
+mirror_w = 14;  mirror_h = 10;  mirror_t = 1.6;    // fold mirror (1.6 mm acrylic mirror, cut to size)
 comb_w = 15;  comb_h = 15;  comb_t = 1.1;          // combiner: 15 x 15 x 1.1 beamsplitter plate
 
 /* [Electronics] */
@@ -64,6 +71,15 @@ xiao_l = 21.0;  xiao_w = 17.8;  xiao_t = 4.5;      // XIAO ESP32-S3, standing, U
 batt_l = 30;  batt_h = 15;  batt_t = 4;            // 401530 LiPo, about 150 mAh
 sw_l = 8.6;  sw_w = 3.7;  sw_h = 3.6;              // SS12D00 slide switch body: MEASURE yours
 wire_gap = 1.5;                                    // beside the battery / under the XIAO
+
+/* [Vision version only] */
+sense_t = 10.5;                                    // XIAO Sense stack (XIAO + camera board), thickness
+vbatt_l = 30;  vbatt_h = 20;  vbatt_t = 6;         // 602030 LiPo, about 300 mAh
+amp_l = 18.6;  amp_h = 18;  amp_t = 3.4;           // MAX98357A board
+cam_s = 8.6;  cam_d = 6.5;  cam_lens = 6.2;        // OV2640 head: square side, depth, lens barrel
+led_d = 3.1;                                       // capture LED
+trans_l = 22;  trans_h = 14.5;  trans_t = 8;       // bone-conduction transducer: MEASURE yours
+press = 2.5;                                       // how far its face stands in from the arm's inner face
 
 /* [Shell] */
 wall = 1.2;  fit = 0.2;  slot_fit = 0.3;  snap = 0.4;
@@ -121,19 +137,31 @@ y_far = comb[1] - comb_yh - 2.5;               // cage's far end
 y_tongue = end_out + mort;
 
 // ---- electronics layout ------------------------------------------------------
-bay_t = max(batt_t, xiao_t - 1) + wire_gap;
-elec_in = max(xiao_l, batt_h) / 2 + fit;       // bay half-height
+B_l = vision ? vbatt_l : batt_l;  B_h = vision ? vbatt_h : batt_h;  B_t = vision ? vbatt_t : batt_t;
+X_t = vision ? sense_t : xiao_t - 1;           // what stands in the XIAO bay, above its solder room
+bay_t = vision ? max(B_t + amp_t + 0.6, X_t, cam_s + 0.3 + led_d + 0.8 - wire_gap) + wire_gap
+               : max(B_t, X_t) + wire_gap;
+elec_in = max(xiao_l, B_h) / 2 + fit;          // bay half-height
 elec_h = elec_in + wall;
 back_t = m2_head + 0.4 + 1.2;                  // wall behind the OLED (takes a screw)
 post_t = m2_head + 0.4 + 1.6;                  // screw posts
 yb0 = end_out + wall;                          // bays' inner wall
 y_box = yb0 + bay_t + wall;                    // electronics outer face
-x_b0 = x_bb + back_t;                          // battery bay
-x_b1 = x_b0 + batt_l + 2 * fit;
-x_x0 = x_b1 + post_t;                          // XIAO bay
-x_x1 = x_x0 + xiao_w + 2 * fit;
-x_end = x_x1 + post_t;
-sw_x = x_b1 - sw_l / 2 - 1.0;                  // switch centre, top of the battery bay
+// The switch sits above the battery when there is room, otherwise past its end.
+sw_above = B_h + sw_h + 1.5 <= 2 * elec_in;
+batt_bay = B_l + 2 * fit + (sw_above ? 0 : sw_l + 2.5);
+xiao_bay = xiao_w + 2 * fit;
+// Two bays, each followed by a screw post. Teleprompter: battery then XIAO. Vision: XIAO
+// first, so its camera looks forward from the turret over the optics.
+xA0 = x_bb + back_t;
+xA1 = xA0 + (vision ? xiao_bay : batt_bay);
+xB0 = xA1 + post_t;
+xB1 = xB0 + (vision ? batt_bay : xiao_bay);
+x_end = xB1 + post_t;
+x_b0 = vision ? xB0 : xA0;  x_b1 = vision ? xB1 : xA1;     // battery bay
+x_x0 = vision ? xA0 : xB0;  x_x1 = vision ? xA1 : xB1;     // XIAO bay
+sw_x = x_b1 - sw_l / 2 - 1.0;                  // switch centre, top rear of the battery bay
+turret_h = cam_s + 0.4 + wall;                 // vision: camera turret above the box
 
 // ---- arm channel ---------------------------------------------------------------
 arm_floor = -arm_h / 2 - fit - wall;
@@ -142,7 +170,7 @@ clip_w = arm_t + fit + wall;
 
 // [x, y]; all four go in from the top
 screws = [[x_f - 5.5, y_t + 4.8], [x_bb + back_t / 2, y_t + 2.5],
-          [x_b1 + post_t / 2, yb0 + bay_t / 2], [x_x1 + post_t / 2, yb0 + bay_t / 2]];
+          [xA1 + post_t / 2, yb0 + bay_t / 2], [xB1 + post_t / 2, yb0 + bay_t / 2]];
 
 // ---- what you will see ------------------------------------------------------------
 path_eye = (y_lf - lens_edge_t - comb[1]) + norm(pupil - comb);
@@ -157,7 +185,7 @@ assert(rail_z0 - fit >= tube_zh + 1.2, "rail slots would cut into the light chan
 assert(z_ax - elec_h < arm_floor - clip_w + eps && z_ax + elec_in > arm_floor, "arm channel and housing do not overlap: check pupil_down / image_up");
 echo(str("combiner ", round(comb[1] - pupil[1]), " mm outward and ", round(comb[2] - pupil[2]), " mm above your pupil, ", round(D), " mm in front"));
 echo(str("a = ", a, ", b = ", b, "; lens -> eye path ", round(path_eye), " mm: about ", round(fov_seen), " deg of view vs ", round(fov_screen), " deg of screen"));
-echo(str("housing ", round(x_end - hx0), " mm long, ", round(2 * elec_h), " mm tall, ", round(y_out - end_out), " mm proud at the front; cage reaches ", round(-y_far), " mm in from the arm"));
+echo(str("housing ", round(x_end - hx0), " mm long, ", round(2 * elec_h + (vision ? turret_h : 0)), " mm tall, ", round(max(y_out, y_box) - end_out), " mm proud; cage reaches ", round(-y_far), " mm in from the arm"));
 
 // =====================================================================
 //  Housing
@@ -167,6 +195,8 @@ module housing_solid() {
   translate([hx0, end_out, z_ax - opt_h]) cube([x_bb + back_t - hx0, y_out - end_out, 2 * opt_h]);
   // electronics box
   translate([x_bb, end_out, z_ax - elec_h]) cube([x_end - x_bb, y_box - end_out, 2 * elec_h]);
+  // vision: camera turret on top of the XIAO bay's front end
+  if (vision) translate([x_x0 - wall, end_out, z_ax + elec_h - eps]) cube([cam_d + 0.5 + 2 * wall, y_box - end_out, turret_h]);
   // arm channel: outer wall up to the lips, floor, head-side wall, and a 45 deg chamfer
   // under the floor so it never prints in mid-air
   translate([clip_x0, 0, arm_floor - clip_w]) cube([x_end - clip_x0, yb0, clip_top - arm_floor + clip_w]);
@@ -206,12 +236,26 @@ module elec_cut() {
   translate([x_x0, yb0, z_ax - elec_in]) cube([x_x1 - x_x0, bay_t, 2 * elec_in]);
   translate([(x_x0 + x_x1) / 2 - 4.8, yb0, z_ax - elec_h - 1]) cube([9.6, bay_t, wall + 1.1]);
   // wires between the bays: along the floor, under the screw post
-  translate([x_b1 - 0.1, yb0, z_ax - elec_in]) cube([post_t + 0.2, bay_t, 2.5]);
+  translate([xA1 - 0.1, yb0, z_ax - elec_in]) cube([post_t + 0.2, bay_t, 2.5]);
   // switch lever through the roof
   translate([sw_x - 2.6, yb0 + (sw_w + fit) / 2 - 1.2, z_ax + elec_in - 0.1]) cube([5.2, 2.4, wall + 1]);
   // antenna lead out of the top of the XIAO bay (the antenna sticks on the outer face)
   translate([(x_x0 + x_x1) / 2 - 1.5, yb0 + bay_t - 0.1, z_ax + elec_in - 3]) cube([3, wall + 1, 2.5]);
+  if (vision) {
+    // turret: open below into the XIAO bay (the camera's flex comes straight up), lens and
+    // capture LED through its front wall
+    translate([x_x0, yb0, z_ax + elec_in - 0.1]) cube([cam_d + 0.5, bay_t, wall + cam_s + 0.5]);
+    translate([x_x0 - wall - 1, cam_y, cam_z]) rotate([0, 90, 0]) cylinder(d = cam_lens, h = wall + 2);
+    translate([x_x0 - wall - 1, led_y, cam_z]) rotate([0, 90, 0]) cylinder(d = led_d, h = wall + 2);
+    // transducer wires out of the back, in the split face
+    translate([x_b1 - 0.1, yb0, z_ax]) cube([post_t + 0.2, 2.2, 1.6]);
+  }
 }
+cam_y = yb0 + cam_s / 2 + 0.15;                // camera centre
+cam_z = z_ax + elec_h + (cam_s + 0.4) / 2;
+led_y = yb0 + cam_s + 0.3 + 0.8 + (bay_t - cam_s - 1.1) / 2;
+// vision: a thin rib keeps the camera head beside the LED (bridges front wall to back wall)
+module turret_rib() translate([x_x0 - eps, yb0 + cam_s + 0.3, z_ax + elec_h]) cube([cam_d + 0.5 + 2 * eps, 0.8, cam_s + 0.4 + eps]);
 
 // keeps the switch against the inner wall: a 45 deg wedge off the outer wall (prints without support)
 module switch_wedge() {
@@ -233,7 +277,8 @@ module housing() {
     housing_solid();
     optics_cut(); elec_cut(); clip_cut();
   }
-  intersection() { switch_wedge(); translate([x_b0, yb0, z_ax]) cube([x_b1 - x_b0, bay_t, elec_in]); }
+  intersection() { switch_wedge(); translate([x_b0, yb0, z_ax + eps]) cube([x_b1 - x_b0, bay_t, elec_in]); }   // top half only
+  if (vision) turret_rib();
 }
 
 module screw_holes(top) for (s = screws) translate([s[0], s[1], z_ax])
@@ -283,8 +328,10 @@ module cage() difference() {
 module g_oled() translate([x_oled, y_t - board_w / 2, z_ax - board_h / 2]) cube([oled_stack_t, board_w, board_h]);
 module g_lens() translate([x_f, y_lf, z_ax]) rotate([90, 0, 0]) cylinder(d = lens_d, h = lens_edge_t);
 module g_mirror() translate([x_f, y_t, z_ax]) rotate(45) cube([mirror_w, mirror_t, mirror_h], center = true);
-module g_batt() translate([x_b0 + fit, yb0, z_ax - elec_in]) cube([batt_l, batt_t, batt_h]);
-module g_xiao() translate([x_x0 + fit, yb0 + wire_gap, z_ax - xiao_l / 2]) cube([xiao_w, xiao_t - 1, xiao_l]);
+module g_batt() translate([x_b0 + fit, yb0, z_ax - elec_in]) cube([B_l, B_t, B_h]);
+module g_xiao() translate([x_x0 + fit, yb0 + wire_gap, z_ax - xiao_l / 2]) cube([xiao_w, X_t, xiao_l]);
+module g_amp() translate([x_b0 + fit, yb0 + bay_t - amp_t, z_ax - elec_in]) cube([amp_l, amp_t, amp_h]);
+module g_cam() translate([x_x0, cam_y - (cam_s - 0.2) / 2, cam_z - (cam_s - 0.2) / 2]) cube([cam_d, cam_s - 0.2, cam_s - 0.2]);
 module g_switch() translate([sw_x - sw_l / 2, yb0, z_ax + elec_in - sw_h]) cube([sw_l, sw_w, sw_h]);
 module g_arm() translate([clip_x0 - 3, -arm_t, -arm_h / 2]) cube([x_end + 40, arm_t, arm_h]);
 module g_frame() {       // end piece + the glasses lens with its bulge
@@ -306,11 +353,34 @@ module g_beam() {
   hull() { translate(comb + 4 * o_dir) sphere(d = 4); translate(pupil) sphere(d = 4); }    // combiner -> pupil
 }
 
+// =====================================================================
+//  Ear pod (vision): clips onto the arm near your ear and holds the transducer under the
+//  arm, its face `press` mm in from the arm's inner face so it rests on the bone there.
+//  One profile along its whole length, so it prints standing on an end with no supports.
+// =====================================================================
+pod_l = trans_l + 0.4 + 2 * wall;
+pod_yb = trans_t - arm_t - press;              // transducer's back face
+pod_z0 = arm_floor - trans_h - 0.4;            // its bottom edge
+module ear_pod() difference() {
+  union() {
+    translate([0, 0, arm_floor]) cube([pod_l, wall, clip_top - arm_floor]);                      // outer wall
+    translate([0, -clip_w, arm_floor]) cube([pod_l, clip_w + max(pod_yb, 0) + wall, wall]);      // floor = cup roof
+    translate([0, -clip_w, arm_floor]) cube([pod_l, wall, clip_top - arm_floor]);                // head-side wall
+    translate([0, pod_yb, pod_z0 - wall]) cube([pod_l, wall, arm_floor - pod_z0 + wall + eps]);  // cup back
+    translate([0, pod_yb - 5, pod_z0 - wall]) cube([pod_l, 5 + wall, wall]);                     // cup bottom
+    for (x = [0, pod_l - wall]) translate([x, pod_yb - 5, pod_z0 - wall]) cube([wall, 5 + wall, arm_floor - pod_z0 + wall + eps]);
+    for (y = [-arm_t - fit - eps, -snap]) translate([0, y, arm_h / 2 + fit]) cube([pod_l, snap + 2 * eps, wall]);   // lips
+  }
+  translate([pod_l / 2, pod_yb - 1, (pod_z0 + arm_floor) / 2]) rotate([-90, 0, 0]) cylinder(d = 2.6, h = wall + 2);  // wires
+}
+module g_trans() translate([wall + 0.2, pod_yb - trans_t, pod_z0 + 0.2]) cube([trans_l, trans_t, trans_h]);
+
 module assembly() {
   color("#2f7d5b") bottom();
   color("#3d9a72", 0.8) top();
   color("#c9a227") cage();
   %g_arm(); %g_frame(); %g_oled(); %g_lens(); %g_mirror(); %comb_glass(); %g_batt(); %g_xiao(); %g_switch();
+  if (vision) { %g_amp(); %g_cam(); color("#4d4fa8") translate([x_end + 25, 0, 0]) ear_pod(); }
   %translate(pupil) sphere(2);
   %hull() { translate([x_oled, y_t, z_ax]) sphere(0.4); translate([x_f, y_t, z_ax]) sphere(0.4); }
   %hull() { translate([x_f, y_t, z_ax]) sphere(0.4); translate(comb) sphere(0.4); }
@@ -333,9 +403,12 @@ else if (part == "head_bottom_print") flip() translate([0, 0, -z_ax]) intersecti
 else if (part == "clip_coupon") translate([0, 0, -z_ax]) intersection() {
   top(); translate([x_b0 + 8, -50, -100]) cube([10, 50 + yb0, 200]);
 }
+else if (part == "ear_pod") ear_pod();
+else if (part == "ear_pod_print") rotate([0, -90, 0]) ear_pod();                           // standing on an end
+else if (part == "fc_pod") intersection() { ear_pod(); union() { g_trans(); translate([-5, -arm_t, -arm_h / 2]) cube([pod_l + 10, arm_t, arm_h]); } }
 else if (part == "fc_parts") intersection() {
   printed();
-  union() { g_oled(); g_lens(); g_mirror(); comb_glass(); g_batt(); g_xiao(); g_switch(); }
+  union() { g_oled(); g_lens(); g_mirror(); comb_glass(); g_batt(); g_xiao(); g_switch(); if (vision) { g_amp(); g_cam(); } }
 }
 else if (part == "fc_frame") intersection() { printed(); union() { g_arm(); g_frame(); } }
 else if (part == "fc_beam") intersection() { printed(); g_beam(); }

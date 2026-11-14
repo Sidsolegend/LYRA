@@ -4,6 +4,7 @@
 #include <cstring>
 #include <string>
 #include "../firmware/lyra_glasses/lyra_cues.h"
+#include "../firmware/lib/lyra_lipo.h"
 
 using cues::Cue;
 using cues::Parser;
@@ -140,6 +141,24 @@ static void parser_survives_overlong_cue_text() {
   CHECK(std::strlen(book[0].text[3]) == 12);
 }
 
+static void lipo_percent_endpoints_and_midpoints() {
+  CHECK(lyra::lipoPercent(3000) == 0);
+  CHECK(lyra::lipoPercent(3300) == 0);
+  CHECK(lyra::lipoPercent(3850) == 50);
+  CHECK(lyra::lipoPercent(3950) == 67);     // halfway between 60 % and 75 %, rounded down
+  CHECK(lyra::lipoPercent(4200) == 100);
+  CHECK(lyra::lipoPercent(4350) == 100);
+}
+
+static void lipo_percent_never_decreases() {
+  int last = 0;
+  for (int mv = 3000; mv <= 4300; mv += 5) {
+    int p = lyra::lipoPercent(mv);
+    CHECK(p >= last);
+    last = p;
+  }
+}
+
 struct Case { const char* name; void (*fn)(); };
 static const Case CASES[] = {
   {"wrap_fits_on_word_boundaries", wrap_fits_on_word_boundaries},
@@ -157,6 +176,8 @@ static const Case CASES[] = {
   {"parser_drops_cues_past_capacity", parser_drops_cues_past_capacity},
   {"parser_empty_script_has_one_slide", parser_empty_script_has_one_slide},
   {"parser_survives_overlong_cue_text", parser_survives_overlong_cue_text},
+  {"lipo_percent_endpoints_and_midpoints", lipo_percent_endpoints_and_midpoints},
+  {"lipo_percent_never_decreases", lipo_percent_never_decreases},
 };
 
 int main(int argc, char** argv) {

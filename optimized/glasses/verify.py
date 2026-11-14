@@ -8,11 +8,13 @@ verify.py -- export and check the glasses temple module (temple_module.scad).
 What it checks:
   1. every print part renders without OpenSCAD warnings and is one closed,
      manifold shell sitting on the bed (z_min = 0);
-  2. the fit checks render EMPTY for the default measurements and for three
-     other sets (f=25 lens, a mid-mounted temple, a chunky frame):
+  2. the fit checks render EMPTY for the default measurements and for five
+     other sets (f=25 lens, a mid-mounted temple, a chunky frame, and the
+     camera version on two frames):
        fc_parts  printed plastic vs the bought parts in their pockets
        fc_frame  printed plastic vs your temple arm, end piece and lens
        fc_beam   printed plastic vs the light path, OLED to pupil
+       fc_pod    the ear pod vs the transducer and the arm
 Faces that only touch export as zero-volume slivers, so "empty" means a volume
 under 0.01 mm^3.
 
@@ -32,12 +34,16 @@ OPENSCAD = os.environ.get("OPENSCAD", "openscad")
 
 PRINT_PARTS = ["top_print", "bottom_print", "cage_print",
                "head_top_print", "head_bottom_print", "clip_coupon"]
-FIT_CHECKS = ["fc_parts", "fc_frame", "fc_beam"]
+# the camera version: same file with vision=true, exported as temple_vision_*.stl
+VISION_PARTS = ["top_print", "bottom_print", "ear_pod_print"]
+FIT_CHECKS = ["fc_parts", "fc_frame", "fc_beam", "fc_pod"]
 CONFIGS = {
     "default (f=40)": {},
     "f=25 lens": {"focus": 23},
     "mid-mounted temple": {"pupil_down": 6, "image_up": 5},
     "chunky frame": {"arm_t": 6, "arm_h": 12, "end_out": 3, "front_clear": 5, "pupil_in": 42},
+    "vision": {"vision": "true"},
+    "vision, chunky frame": {"vision": "true", "arm_t": 6, "arm_h": 12, "end_out": 3, "front_clear": 5, "pupil_in": 42},
 }
 
 
@@ -91,13 +97,15 @@ def main():
     out_dir = tmp if quick else os.path.join(HERE, "stl")
 
     print("print parts")
-    for part in PRINT_PARTS:
-        path = os.path.join(out_dir, "temple_%s.stl" % part.replace("_print", ""))
-        err, empty = render(part, path)
+    jobs = [(p, {}, "temple_") for p in PRINT_PARTS] + [(p, {"vision": "true"}, "temple_vision_") for p in VISION_PARTS]
+    for part, defs, prefix in jobs:
+        path = os.path.join(out_dir, prefix + part.replace("_print", "") + ".stl")
+        err, empty = render(part, path, defs)
+        part = prefix[7:] + part                 # label: "vision_top_print"
         warns = [l for l in err.splitlines() if "WARNING" in l and "Fontconfig" not in l]
         if empty or warns:
             failures.append(part)
-            print("  FAIL %-18s %s" % (part, "empty" if empty else warns[0]))
+            print("  FAIL %-22s %s" % (part, "empty" if empty else warns[0]))
             continue
         t = load(path)
         open_e, bad_e, shells = mesh_report(t)
@@ -106,10 +114,10 @@ def main():
         ok = open_e == 0 and bad_e == 0 and shells == 1 and abs(zmin) < 1e-3
         if not ok:
             failures.append(part)
-        print("  %s %-18s %5.1f x %4.1f x %4.1f mm  %5.2f cm3  shells=%d open=%d nonmanifold=%d zmin=%.2f"
+        print("  %s %-22s %5.1f x %4.1f x %4.1f mm  %5.2f cm3  shells=%d open=%d nonmanifold=%d zmin=%.2f"
               % ("ok  " if ok else "FAIL", part, size[0], size[1], size[2], volume(t) / 1000,
                  shells, open_e, bad_e, zmin))
-        if part == "top_print":
+        if part in ("top_print", "vision_top_print"):
             for l in err.splitlines():
                 if l.startswith("ECHO:"):
                     print("       " + l[7:-1])

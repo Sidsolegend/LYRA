@@ -27,8 +27,8 @@ part = "all";
 oled = "042";         // "042" = 0.42" 72x40 module, "091" = 0.91" 128x32 strip
 
 /* [Lens] */
-lens_d      = 12.0;   // plano-convex lens diameter
-lens_edge_t = 2.0;    // edge thickness (flat face to where the curve meets the rim)
+lens_d      = 10.0;   // plano-convex lens diameter (10 mm f=40; 12 mm lenses: set 12 and lens_edge_t 2.0)
+lens_edge_t = 1.7;    // edge thickness (flat face to where the curve meets the rim)
 lens_fit    = 0.2;    // diametral clearance in the bore
 lens_lip    = 1.0;    // radial lip the curved side rests on
 

@@ -17,6 +17,7 @@
 #pragma once
 #include <Arduino.h>
 #include "esp_sleep.h"
+#include "lyra_lipo.h"            // lipoPercent()
 
 #ifndef LYRA_PIN_VBAT
 #define LYRA_PIN_VBAT 4
@@ -31,16 +32,6 @@
 namespace lyra {
 
 static constexpr uint8_t RESERVE_PCT = 5;
-
-// LiPo open-circuit voltage -> % (typical 1-cell curve, light load)
-inline uint8_t lipoPercent(int mv) {
-  static const int16_t mvT[] = {3300, 3500, 3600, 3700, 3750, 3800, 3850, 3900, 4000, 4100, 4200};
-  static const uint8_t pcT[] = {   0,    5,   10,   20,   30,   40,   50,   60,   75,   90,  100};
-  if (mv <= mvT[0]) return 0;
-  for (int i = 1; i < 11; i++)
-    if (mv < mvT[i]) return pcT[i - 1] + (pcT[i] - pcT[i - 1]) * (mv - mvT[i - 1]) / (mvT[i] - mvT[i - 1]);
-  return 100;
-}
 
 struct Battery { int mv = 0; uint8_t pct = 0; bool charging = false; bool justFull = false; };
 static Battery batt;
