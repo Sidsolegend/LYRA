@@ -295,6 +295,10 @@ arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=cdc,PSRAM=opi --bu
 arduino-cli upload -p /dev/cu.usbmodem1101 --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=cdc,PSRAM=opi firmware/lyra_glasses
 ```
 
+**Leave the microSD slot empty.** On the Sense board it shares D8, D9 and D10 with the capture LED and the amplifier's SD pin, and a card in it would fight them. Nothing in this build uses the card.
+
+**Solder the battery wires first.** The BAT+ and BAT- pads are on the back of the XIAO, and the Sense's camera board mounts on that side: solder the two wires to the pads, then attach the camera board, and check that nothing presses on the joints.
+
 Wire the LED, amplifier and transducer as on the right of [wiring_vision.svg](wiring_vision.svg):
 
 | From | To |
@@ -317,7 +321,7 @@ Then, over serial or Bluetooth:
 | `LOOK what does the label say` | Ask something else |
 | `VOLUME 70`, `SOUND 0` | Speech volume; speech off |
 
-A pinch on the ring does the same as `LOOK`. The answer replaces the cue for 12 seconds, or until your next flick or twist. In this build a pinch no longer blanks the screen; send `BLANK` for that.
+A pinch on the ring does the same as `LOOK`; as with the teleprompter, the ring must be armed or in clutch mode. The answer replaces the cue for 12 seconds, or until your next flick or twist. In this build a pinch no longer blanks the screen; send `BLANK` for that.
 
 ### Module
 
