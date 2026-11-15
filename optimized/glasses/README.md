@@ -17,6 +17,7 @@ A clip-on teleprompter for your own glasses, driven by the LYRA ring: a flick sh
 | `verify.py` | Exports the module STLs and runs every fit check |
 | `example_talk.txt` | A sample script in the glasses' format |
 | `../firmware/lyra_glasses/` | Firmware (XIAO ESP32-S3) |
+| `../firmware/lyra_glasses/lyra_jarvis.h` | The Jarvis display protocol (cards, state, clock, alerts), host-tested |
 | `../firmware/tools/glasses_preview.py` | Shows a script exactly as the glasses will wrap it, no hardware needed |
 | `../firmware/tools/glasses_send_script.py` | Sends a script to the glasses over USB or Bluetooth |
 | `../tests/test_glasses_cues.py`, `../tests/test_glasses_server.py` | Tests for the script parser and battery curve the firmware uses, and for the vision server |
@@ -41,7 +42,9 @@ Everything here compiles, renders and passes its checks. Nothing has been built 
 
 Build the teleprompter first. The vision version (BUILD.md section 11) and the battery gauge (section 10) are add-ons to it.
 
-Not built: sending scripts from the phone app. The glasses accept scripts over Bluetooth (the laptop tool uses it), but the app has no screen for it yet.
+**Jarvis 2:** the glasses can show Jarvis (cards, state, alerts) through a page on your phone that carries Bluetooth to the Pi: BUILD.md section 12, and `~/Desktop/jarvis2/docs/glasses.md`. Display only, and never run against real glasses yet.
+
+Not built: sending scripts from a phone screen of their own (the glasses accept scripts over Bluetooth and the laptop tool uses it), and photos from the vision camera over the Jarvis link.
 
 ## Checks
 

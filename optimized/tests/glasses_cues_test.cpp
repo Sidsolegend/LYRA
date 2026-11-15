@@ -5,6 +5,7 @@
 #include <string>
 #include "../firmware/lyra_glasses/lyra_cues.h"
 #include "../firmware/lib/lyra_lipo.h"
+#include "../firmware/lyra_glasses/lyra_jarvis.h"
 
 using cues::Cue;
 using cues::Parser;
@@ -159,6 +160,141 @@ static void lipo_percent_never_decreases() {
   }
 }
 
+// ---- Jarvis display protocol (lyra_jarvis.h) ----------------------------------------------
+using jarvis::Deck;
+
+static void jarvis_card_sets_title_and_wraps_body() {
+  Deck d;
+  CHECK(d.handle("J CARD 1 NEXT|Physics paper 1 at 9am in room 204", 0) == jarvis::JR_OK);
+  CHECK(d.count() == 1 && d.card[1].used && d.shown == 1);
+  EQS(d.card[1].title, "NEXT");
+  CHECK(d.card[1].body.lines == 3);
+  EQS(d.card[1].body.text[0], "Physics");
+  EQS(d.card[1].body.text[1], "paper 1 at");
+  EQS(d.card[1].body.text[2], "9am in room");
+}
+
+static void jarvis_card_clears() {
+  Deck d;
+  d.handle("J CARD 0 A|x", 0); d.handle("J CARD 3 B|y", 0);
+  CHECK(d.count() == 2);
+  CHECK(d.handle("J CARD 0", 0) == jarvis::JR_OK);
+  CHECK(d.count() == 1 && !d.card[0].used);
+  CHECK(d.handle("J CARD 3 |", 0) == jarvis::JR_OK);            // empty title and body also clears
+  CHECK(d.count() == 0);
+}
+
+static void jarvis_card_rejects_bad_lines() {
+  Deck d;
+  CHECK(d.handle("J CARD 9 T|b", 0) == jarvis::JR_BAD);
+  CHECK(d.handle("J CARD -1 T|b", 0) == jarvis::JR_BAD);
+  CHECK(d.handle("J CARD x T|b", 0) == jarvis::JR_BAD);
+  CHECK(d.handle("J CARD 2 no bar here", 0) == jarvis::JR_BAD);
+  CHECK(d.handle("J NOPE", 0) == jarvis::JR_BAD);
+  CHECK(d.handle("J MODE sideways", 0) == jarvis::JR_BAD);
+  CHECK(d.count() == 0);
+}
+
+static void jarvis_ignores_other_lines() {
+  Deck d;
+  CHECK(d.handle("NEXT", 0) == jarvis::JR_NOT_MINE);
+  CHECK(d.handle("JARVIS CARD 1 a|b", 0) == jarvis::JR_NOT_MINE);
+  CHECK(d.handle("", 0) == jarvis::JR_NOT_MINE);
+}
+
+static void jarvis_step_wraps_over_used_cards() {
+  Deck d;
+  d.handle("J CARD 0 A|a", 0); d.handle("J CARD 2 B|b", 0); d.handle("J CARD 5 C|c", 0);
+  d.shown = 0;
+  d.step(1); CHECK(d.shown == 2);
+  d.step(1); CHECK(d.shown == 5);
+  d.step(1); CHECK(d.shown == 0);
+  d.step(-1); CHECK(d.shown == 5);
+  Deck e; e.step(1); CHECK(e.shown == 0);                      // no cards: stays put
+}
+
+static void jarvis_clearing_the_shown_card_moves_on() {
+  Deck d;
+  d.handle("J CARD 1 A|a", 0); d.handle("J CARD 4 B|b", 0);
+  d.shown = 1;
+  d.handle("J CARD 1", 0);
+  CHECK(d.shown == 4);
+}
+
+static void jarvis_clear_empties_everything() {
+  Deck d;
+  d.handle("J CARD 1 A|a", 0); d.handle("J CARD 4 B|b", 0);
+  CHECK(d.handle("J CLEAR", 0) == jarvis::JR_OK);
+  CHECK(d.count() == 0 && d.shown == 0);
+}
+
+static void jarvis_state_words() {
+  Deck d;
+  d.handle("J STATE thinking", 0); CHECK(d.state == jarvis::S_THINKING);
+  EQS(jarvis::stateWord(d.state), "THNK");
+  d.handle("J STATE listening", 0); EQS(jarvis::stateWord(d.state), "LSTN");
+  d.handle("J STATE speaking", 0); EQS(jarvis::stateWord(d.state), "SAY");
+  d.handle("J STATE idle", 0); EQS(jarvis::stateWord(d.state), "idle");
+  d.handle("J STATE nonsense", 0); CHECK(d.state == jarvis::S_OFFLINE);
+}
+
+static void jarvis_clock_advances_with_millis() {
+  Deck d;
+  CHECK(d.localMinutes(0) == -1);                              // never set
+  // 1700000000 = 2023-11-14 22:13:20 UTC; Singapore is UTC+8 -> 06:13
+  CHECK(d.handle("J CLOCK 1700000000 480", 5000) == jarvis::JR_OK);
+  CHECK(d.localMinutes(5000) == 6 * 60 + 13);
+  CHECK(d.localMinutes(5000 + 100000) == 6 * 60 + 15);          // +100 s: 22:15:00 UTC is 06:15 here
+  CHECK(d.localMinutes(5000 + 3 * 3600 * 1000UL) == 9 * 60 + 13);
+  CHECK(d.handle("J CLOCK 1700000000 -300", 0) == jarvis::JR_OK);
+  CHECK(d.localMinutes(0) == 17 * 60 + 13);                    // UTC-5: 17:13
+}
+
+static void jarvis_clock_rejects_nonsense() {
+  Deck d;
+  CHECK(d.handle("J CLOCK 5 0", 0) == jarvis::JR_BAD);
+  CHECK(d.handle("J CLOCK 1700000000 900", 0) == jarvis::JR_BAD);
+  CHECK(d.handle("J CLOCK abc", 0) == jarvis::JR_BAD);
+  CHECK(!d.clockSet);
+}
+
+static void jarvis_alert_is_cleaned_and_flagged() {
+  Deck d;
+  CHECK(d.handle("J ALERT Approve print? caf\xc3\xa9 \x01ok", 0) == jarvis::JR_OK);
+  CHECK(d.alertPending);
+  EQS(d.alert, "Approve print? caf ok");
+  d.alertPending = false;
+  CHECK(d.handle("J ALERT \x01\x02", 0) == jarvis::JR_BAD);
+  CHECK(!d.alertPending);
+  std::string big(200, 'x');
+  CHECK(d.handle(("J ALERT " + big).c_str(), 0) == jarvis::JR_OK);
+  CHECK(std::strlen(d.alert) == (size_t)jarvis::MAX_ALERT);
+}
+
+static void jarvis_mode_switch() {
+  Deck d;
+  CHECK(!d.jarvisMode);
+  d.handle("J MODE jarvis", 0); CHECK(d.jarvisMode);
+  d.handle("J MODE script", 0); CHECK(!d.jarvisMode);
+}
+
+static void jarvis_long_body_is_cut_not_rejected() {
+  Deck d;
+  std::string line = "J CARD 0 A VERY LONG TITLE THAT IS CUT|" + std::string(400, 'w') + " " + std::string(100, 'z');
+  CHECK(d.handle(line.c_str(), 0) == jarvis::JR_OK);
+  CHECK(std::strlen(d.card[0].title) == (size_t)jarvis::TITLE_COLS);
+  CHECK(d.card[0].body.lines >= 1 && d.card[0].body.lines <= jarvis::BODY_LINES);
+  for (int i = 0; i < d.card[0].body.lines; i++) CHECK(std::strlen(d.card[0].body.text[i]) <= 12);
+}
+
+static void jarvis_strip_display_uses_wider_wrap() {
+  Deck d;
+  d.handle("J CARD 0 NEXT|Physics paper one at nine in room 204", 0, 21);
+  CHECK(d.card[0].body.lines == 2);                            // 20 + 16 characters
+  EQS(d.card[0].body.text[0], "Physics paper one at");
+  EQS(d.card[0].body.text[1], "nine in room 204");
+}
+
 struct Case { const char* name; void (*fn)(); };
 static const Case CASES[] = {
   {"wrap_fits_on_word_boundaries", wrap_fits_on_word_boundaries},
@@ -178,6 +314,20 @@ static const Case CASES[] = {
   {"parser_survives_overlong_cue_text", parser_survives_overlong_cue_text},
   {"lipo_percent_endpoints_and_midpoints", lipo_percent_endpoints_and_midpoints},
   {"lipo_percent_never_decreases", lipo_percent_never_decreases},
+  {"jarvis_card_sets_title_and_wraps_body", jarvis_card_sets_title_and_wraps_body},
+  {"jarvis_card_clears", jarvis_card_clears},
+  {"jarvis_card_rejects_bad_lines", jarvis_card_rejects_bad_lines},
+  {"jarvis_ignores_other_lines", jarvis_ignores_other_lines},
+  {"jarvis_step_wraps_over_used_cards", jarvis_step_wraps_over_used_cards},
+  {"jarvis_clearing_the_shown_card_moves_on", jarvis_clearing_the_shown_card_moves_on},
+  {"jarvis_clear_empties_everything", jarvis_clear_empties_everything},
+  {"jarvis_state_words", jarvis_state_words},
+  {"jarvis_clock_advances_with_millis", jarvis_clock_advances_with_millis},
+  {"jarvis_clock_rejects_nonsense", jarvis_clock_rejects_nonsense},
+  {"jarvis_alert_is_cleaned_and_flagged", jarvis_alert_is_cleaned_and_flagged},
+  {"jarvis_mode_switch", jarvis_mode_switch},
+  {"jarvis_long_body_is_cut_not_rejected", jarvis_long_body_is_cut_not_rejected},
+  {"jarvis_strip_display_uses_wider_wrap", jarvis_strip_display_uses_wider_wrap},
 };
 
 int main(int argc, char** argv) {

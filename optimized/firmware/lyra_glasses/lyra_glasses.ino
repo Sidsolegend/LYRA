@@ -8,6 +8,10 @@
 //   EVT FLICK,*      -> next cue            TOUCH SWIPE,LR -> next cue
 //   EVT TWIST,*      -> previous cue        TOUCH SWIPE,RL -> previous cue
 //   EVT PINCH        -> blank / unblank     TOUCH DOUBLE,* -> restart the timer
+// Jarvis mode (lyra_jarvis.h): a phone page bridges Bluetooth to the Jarvis hub, which sends
+// cards (a title bar and three lines), a state word, alerts and the time. Flick / twist page
+// through the cards; TOUCH DOUBLE,R toggles script <-> Jarvis. Every ring gesture is also
+// forwarded to the host as "G <ring line>" so Jarvis can react to it.
 // Built with -DLYRA_VISION (XIAO Sense, see lyra_vision.h) a pinch takes a photo instead
 // and the answer replaces the cue for a few seconds; BLANK still works as a command.
 // Gestures only arrive while the ring is armed (double flick) or in clutch mode, which is
@@ -49,6 +53,7 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include "lyra_cues.h"
+#include "lyra_jarvis.h"
 #include "../lib/lyra_lipo.h"
 
 #define SVC_UUID "6E400201-B5A3-F393-E0A9-E50E24DCCA9E"
@@ -97,6 +102,7 @@ void saveSettings() {
 
 // ---- script (parsing + wrap in lyra_cues.h) ------------------------------------------
 using cues::Cue;
+jarvis::Deck deck;                                        // Jarvis cards, state, clock (lyra_jarvis.h)
 Cue* cues_ = nullptr;                                     // MAX_CUES x 90 B = ~18 KB of heap
 int cueCount = 0, slideCount = 0, cur = 0;
 
@@ -169,6 +175,28 @@ void applyPanel() {
   oled.ssd1306_command(SSD1306_SETCONTRAST); oled.ssd1306_command(contrast);
 }
 
+// Jarvis view: inverse title bar, body lines, then "14:05 THNK 2" (time, Jarvis state, card).
+void drawJarvis(int x0, int y0) {
+  const int bodyRows = ROWS - 2;
+  const bool any = deck.count() > 0;
+  const jarvis::Card& c = deck.card[deck.shown];
+  oled.fillRect(x0, y0, W, 8, SSD1306_WHITE);
+  oled.setTextColor(SSD1306_BLACK);
+  oled.setCursor(x0, y0); oled.print(any ? c.title : "JARVIS");
+  oled.setTextColor(SSD1306_WHITE);
+  if (any) {
+    for (int i = 0; i < c.body.lines && i < bodyRows; i++) { oled.setCursor(x0, y0 + 8 * (1 + i)); oled.print(c.body.text[i]); }
+  } else {
+    oled.setCursor(x0, y0 + 8); oled.print("waiting for");
+    oled.setCursor(x0, y0 + 16); oled.print("the phone");
+  }
+  char tm[8], st[cues::MAX_COLS + 1];
+  int m = deck.localMinutes(millis());
+  if (m < 0) snprintf(tm, sizeof(tm), "--:--"); else snprintf(tm, sizeof(tm), "%02d:%02d", m / 60, m % 60);
+  snprintf(st, sizeof(st), "%s %-4s %d", tm, jarvis::stateWord(deck.state), deck.shown + 1);
+  oled.setCursor(x0, y0 + 8 * (ROWS - 1)); oled.print(st);
+}
+
 void draw() {
   oled.clearDisplay();
   int x0 = winX(), y0 = winY();
@@ -179,6 +207,8 @@ void draw() {
     oled.setCursor(x0 + 2, y0 + 2); oled.print("TEST");
   } else if (noticeUp()) {
     for (int i = 0; i < notice.lines; i++) { oled.setCursor(x0, y0 + 8 * i); oled.print(notice.text[i]); }
+  } else if (deck.jarvisMode && !blanked) {
+    drawJarvis(x0, y0);
   } else if (!blanked && cueCount) {
     const Cue& c = cues_[cur];
     for (int i = 0; i < c.lines; i++) { oled.setCursor(x0, y0 + 8 * i); oled.print(c.text[i]); }
@@ -197,23 +227,29 @@ void draw() {
 
 // ---- actions --------------------------------------------------------------------------
 // While blanked, next/back only bring the current cue back, so a stray gesture never skips.
-void next() { if (noticeUp()) { noticeUntilMs = 0; return; } if (blanked) { blanked = false; return; } if (!timerStartMs) timerStartMs = millis(); if (cur < cueCount - 1) cur++; }
-void back() { if (noticeUp()) { noticeUntilMs = 0; return; } if (blanked) { blanked = false; return; } if (cur > 0) cur--; }
+void reportView();                                         // tells the host which view is up (host link, below)
+void next() { if (noticeUp()) { noticeUntilMs = 0; return; } if (blanked) { blanked = false; return; } if (deck.jarvisMode) { deck.step(1); reportView(); return; } if (!timerStartMs) timerStartMs = millis(); if (cur < cueCount - 1) cur++; }
+void back() { if (noticeUp()) { noticeUntilMs = 0; return; } if (blanked) { blanked = false; return; } if (deck.jarvisMode) { deck.step(-1); reportView(); return; } if (cur > 0) cur--; }
+void toggleMode() { deck.jarvisMode = !deck.jarvisMode; reportView(); }
 void toggleBlank() { if (noticeUp()) { noticeUntilMs = 0; return; } blanked = !blanked; }
 
 void say(const char* fmt, ...);
 #include "lyra_vision.h"                                  // empty unless built with -DLYRA_VISION
 
+void hostSay(const char* fmt, ...);                        // BLE host only (no USB echo)
 void handleRingLine(const char* s) {
   Serial.print("ring: "); Serial.println(s);
+  if (!strncmp(s, "EVT ", 4) || !strncmp(s, "TOUCH ", 6)) hostSay("G %s", s);
   if (!strncmp(s, "EVT ", 4)) ringArmed = true;           // gestures only arrive armed or in clutch
   if (!strncmp(s, "EVT FLICK", 9) || !strcmp(s, "TOUCH SWIPE,LR")) next();
   else if (!strncmp(s, "EVT TWIST", 9) || !strcmp(s, "TOUCH SWIPE,RL")) back();
 #ifdef LYRA_VISION
   else if (!strcmp(s, "EVT PINCH") || !strcmp(s, "EVT CUSTOM,LOOK")) { if (noticeUp()) noticeUntilMs = 0; else { vision::look(nullptr); return; } }
+  else if (!strcmp(s, "TOUCH LONG,R")) { vision::talk(); return; }              // push-to-talk to Jarvis
 #else
   else if (!strcmp(s, "EVT PINCH")) toggleBlank();
 #endif
+  else if (!strcmp(s, "TOUCH DOUBLE,R")) toggleMode();
   else if (!strncmp(s, "TOUCH DOUBLE", 12)) timerStartMs = millis();
   else if (!strcmp(s, "ARMED") || !strcmp(s, "CLUTCH 1")) ringArmed = true;
   else if (!strcmp(s, "DISARMED") || !strcmp(s, "CLUTCH 0")) ringArmed = false;
@@ -270,15 +306,37 @@ NimBLECharacteristic* hostTx = nullptr;
 volatile bool hostConnected = false;
 QueueHandle_t hostLines;                                  // write callback -> loop()
 
+// Notifications go out in 20-byte pieces: a browser (Web Bluetooth) cannot ask for a bigger
+// MTU, and every line is '\n'-terminated so the receiver reassembles them.
+void hostWrite(const char* b, int n) {
+  if (!hostTx || !hostConnected) return;
+  for (int i = 0; i < n; i += 20) {
+    int k = n - i < 20 ? n - i : 20;
+    hostTx->setValue((const uint8_t*)b + i, k); hostTx->notify();
+    delay(4);                                             // let the stack drain between pieces
+  }
+}
+static int vformat(char* b, size_t cap, const char* fmt, va_list ap) {
+  int n = vsnprintf(b, cap - 1, fmt, ap);
+  if (n < 0) return -1;
+  if (n > (int)cap - 2) n = cap - 2;
+  b[n] = '\n';
+  return n + 1;
+}
 // Reply to whoever is listening: USB serial and, if connected, the BLE host.
 void say(const char* fmt, ...) {
   char b[160];
-  va_list ap; va_start(ap, fmt); int n = vsnprintf(b, sizeof(b) - 1, fmt, ap); va_end(ap);
+  va_list ap; va_start(ap, fmt); int n = vformat(b, sizeof(b), fmt, ap); va_end(ap);
   if (n < 0) return;
-  if (n > (int)sizeof(b) - 2) n = sizeof(b) - 2;
-  Serial.println(b);
-  if (hostTx && hostConnected) { b[n] = '\n'; hostTx->setValue((uint8_t*)b, n + 1); hostTx->notify(); }
+  Serial.write((const uint8_t*)b, n);
+  hostWrite(b, n);
 }
+void hostSay(const char* fmt, ...) {
+  char b[160];
+  va_list ap; va_start(ap, fmt); int n = vformat(b, sizeof(b), fmt, ap); va_end(ap);
+  if (n > 0) hostWrite(b, n);
+}
+void reportView() { hostSay("V %s %d", deck.jarvisMode ? "jarvis" : "script", deck.shown + 1); }
 
 class HostServerCB : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* sv, NimBLEConnInfo& c) override { hostConnected = true; }
@@ -324,6 +382,14 @@ void handleLine(String c) {
     if (c == "END") finishScript(); else scriptFile.println(c);
     return;
   }
+  if (c.startsWith("J ")) {                               // Jarvis display lines (lyra_jarvis.h)
+    if (deck.handle(c.c_str(), millis(), COLS) == jarvis::JR_BAD) say("? bad J line");
+    if (deck.alertPending) { deck.alertPending = false; showAnswer(deck.alert, 8000); }
+    else draw();
+    // tell the host the view only when this line could have changed it (CLOCK = first line after a (re)link)
+    if (c.startsWith("J MODE") || c.startsWith("J CARD") || c.startsWith("J CLEAR") || c.startsWith("J CLOCK")) reportView();
+    return;
+  }
   int a, b;
 #ifdef LYRA_VISION
   if (vision::command(c)) return;
@@ -340,6 +406,7 @@ void handleLine(String c) {
   else if (c == "BLANK") toggleBlank();
   else if (c == "RESET") { timerStartMs = 0; cur = 0; blanked = false; }
   else if (c == "TEST") testPattern = !testPattern;
+  else if (c == "MODE") toggleMode();
   else if (c.startsWith("MIRROR H ")) { mirrorH = c.endsWith("1"); saveSettings(); applyPanel(); }
   else if (c.startsWith("MIRROR V ")) { mirrorV = c.endsWith("1"); saveSettings(); applyPanel(); }
   else if (sscanf(c.c_str(), "OFFSET %d %d", &a, &b) == 2) { offX = constrain(a, 0, RAM_W - W); offY = constrain(b, 0, RAM_H - H); saveSettings(); }
@@ -347,6 +414,7 @@ void handleLine(String c) {
   else if (c.startsWith("RING ")) { tellRing(c.substring(5).c_str()); return; }
   else if (c.startsWith("BATT ")) { battOn = c.endsWith("1"); battMv = 0; battEmptyReads = 0; saveSettings(); battUpdate(); }
   else if (c == "INFO") {
+    say("# mode %s, %d jarvis cards, state %s", deck.jarvisMode ? "jarvis" : "script", deck.count(), jarvis::stateWord(deck.state));
     say("# cue %d/%d slide %d/%d blank %d ring %s%s mirror H%d V%d offset %d %d contrast %u",
         cur + 1, cueCount, cueCount ? cues_[cur].slide : 0, slideCount, blanked,
         ringConnected ? "connected" : "none", ringArmed ? " armed" : "",
@@ -358,7 +426,7 @@ void handleLine(String c) {
 #endif
     return;
   }
-  else { say("? SCRIPT NEXT BACK BLANK RESET TEST MIRROR OFFSET CONTRAST RING BATT INFO"); return; }
+  else { say("? SCRIPT NEXT BACK BLANK RESET TEST MODE J MIRROR OFFSET CONTRAST RING BATT INFO"); return; }
   draw();
 }
 
@@ -425,6 +493,8 @@ void loop() {
     if (battEmptyReads >= 3) powerOff(true);              // 30 s at 0 %: stop before the cell's cut-off
   }
   static uint32_t lastTickMs = 0;                         // timer (or the low-battery flash): redraw once a second
-  if ((timerStartMs || battLow()) && !blanked && millis() - lastTickMs >= 1000) { lastTickMs = millis(); draw(); }
+  if ((timerStartMs || battLow() || deck.jarvisMode) && !blanked && millis() - lastTickMs >= 1000) { lastTickMs = millis(); draw(); }
+  static uint32_t lastHostBattMs = 0;
+  if (hostConnected && battOn && millis() - lastHostBattMs >= 60000) { lastHostBattMs = millis(); hostSay("B %u %d", battPct, battMv); }
   delay(5);
 }

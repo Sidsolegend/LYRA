@@ -13,6 +13,7 @@ The order matters: each step produces a number the next one needs. Do not print 
 9. [When something is wrong](#9-when-something-is-wrong)
 10. [Optional: battery gauge](#10-optional-battery-gauge)
 11. [The vision version](#11-the-vision-version)
+12. [Show Jarvis 2 on the glasses](#12-show-jarvis-2-on-the-glasses)
 
 ## 1. Buy
 
@@ -209,7 +210,8 @@ Anything in Bluetooth range can send the glasses a script or a command; there is
 | Twist | Previous cue |
 | Pinch | Blank the screen; the next flick or twist brings the cue back |
 | Swipe on the touch pad | Next / previous |
-| Double tap | Restart the timer |
+| Double tap, left pad | Restart the timer |
+| Double tap, right pad | Switch between the teleprompter and the Jarvis cards (section 12) |
 
 The bottom line shows slide number, ring state and time: `S3/5  *04:12`. `*` ring ready, `-` connected but not armed yet, `?` no ring.
 
@@ -355,3 +357,48 @@ Assembly differs from section 6 in four places:
 ### Not verified yet
 
 The firmware compiles and the server's tests pass, but none of this has run on hardware, and the real model call has not been made from this repo (there was no API key on the machine it was written on). Expect to adjust: whether the stock camera flex reaches the turret, the speech volume, and how firmly the ear pod presses.
+
+## 12. Show Jarvis 2 on the glasses
+
+The same firmware has a second view for Jarvis 2: a title bar, three lines of text and a status
+strip (`14:05 THNK 2`: the time, Jarvis's state, the card number). Jarvis sends the cards (what is next,
+tasks, the last reply, which devices are on, notes), the state and alerts. Display only: the glasses
+cannot approve or run anything.
+
+**Link.** The glasses' Bluetooth cannot reach the Pi directly, so a page on your phone carries it:
+glasses to phone (Bluetooth) to Jarvis (Tailscale). That page is `web/pwa/glasses.html` in the Jarvis 2
+repo: open it in **Chrome on Android** or **Bluefy on iPhone** (Safari has no Bluetooth), tap CONNECT
+GLASSES, and keep it open while you wear them. Setup, what each card shows and the config:
+`~/Desktop/jarvis2/docs/glasses.md`.
+
+**Views.** Ring double tap on the right pad switches teleprompter and Jarvis; in the Jarvis view flick and
+twist page through the cards, and a pinch dismisses an alert. From the keyboard, `MODE` does the same.
+Every ring gesture is also sent to Jarvis as an event.
+
+**Bench test without the phone.** Over USB serial, send the same lines Jarvis would:
+
+```
+J CLOCK 1700000000 480
+J STATE thinking
+J CARD 0 JARVIS|desk ON. 1 job running
+J CARD 1 NEXT|Physics paper 1 at 9am in room 204
+J MODE jarvis
+J ALERT APPROVE? print the bracket (on phone)
+```
+
+You should see the title bar and text on the glass, then the alert for 8 seconds. Send `INFO` for the
+mode and card count. `J CARD 1` (no text) clears a card, `J CLEAR` clears all.
+
+**No glasses needed to try Jarvis's side:** `uv run python scripts/glasses_sim.py` in the Jarvis 2 repo
+draws the screen in the terminal.
+
+Not verified on hardware: the link has never run against real glasses.
+
+
+## Talking to Jarvis (optional)
+
+With `JARVIS <url>` and `TOKEN <token>` set (see `docs/glasses.md` in the jarvis2 repo), a long-press on
+the ring's right pad (or `TALK`) records from the Sense board's own microphone (the capture LED is
+lit while it is open) and plays Jarvis's answer through the speaker, and `LOOK` asks Jarvis instead of
+`server/vision_server.py`. `https://` addresses use the roots in `lyra_roots.h` and sync the clock first.
+Compiled only: not yet tried on real glasses.

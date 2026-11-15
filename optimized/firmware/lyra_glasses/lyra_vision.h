@@ -10,12 +10,24 @@
 //   MAX98357A     BCLK D1 (GPIO2), LRC D2 (GPIO3), DIN D3 (GPIO4), SD D9 (GPIO8),
 //                 VIN 3V3, GND; its outputs go to the bone-conduction transducer.
 //   camera        on the Sense board's own pins (below), nothing to wire.
+//   microphone    the Sense board's own PDM mic (clock GPIO42, data GPIO41), nothing to wire.
+//
+// Push-to-talk (TALK): the capture LED is lit for as long as the microphone is open and the
+// screen says Listening. It records until about 1.2 s of quiet after you speak (at most 10 s),
+// sends the recording to Jarvis and plays the answer. Nothing is stored on the glasses, and the
+// microphone is never open between talks. Half duplex: the microphone and the speaker are never
+// on together. Jarvis treats what you say as typed chat: it cannot approve anything.
 //
 // Commands (USB serial or Bluetooth), saved in NVS:
 //   WIFI <ssid>,<password>     the network the server is on (a phone hotspot works)
 //   SERVER http://<ip>:8000    where vision_server.py runs
 //   VOLUME <0-100>             speech volume          SOUND 1|0   speech on / off
 //   LOOK [question]            take a photo now; default "What am I looking at?"
+//   JARVIS http://<ip>:8792    Jarvis's glasses route (settings.glasses_voice in jarvis2); at home
+//   http://<ip>:8792, away from home https://<host>.ts.net:8443 (Tailscale Funnel on the hub).
+//   With JARVIS and TOKEN set, LOOK asks Jarvis (Gemini Flash) instead of SERVER's vision_server.py.
+//   TOKEN <16+ characters>     must equal GLASSES_TOKEN in jarvis2's .env (never printed back)
+//   TALK                       push-to-talk now (the ring's long-press on the right pad does it too)
 //
 // Between looks the camera is off and Wi-Fi drops after a minute, so the battery
 // only pays for the looks themselves. No photo is kept on the glasses.
@@ -26,6 +38,10 @@
 #include <HTTPClient.h>
 #include <ESP_I2S.h>
 #include "esp_camera.h"
+#include "lyra_wav.h"
+#include "lyra_roots.h"
+#include <WiFiClientSecure.h>
+#include <time.h>
 
 namespace vision {
 
@@ -33,7 +49,7 @@ static constexpr int PIN_LED = 7, PIN_I2S_BCLK = 2, PIN_I2S_WS = 3, PIN_I2S_DOUT
 static constexpr uint32_t WIFI_CONNECT_MS = 10000, WIFI_IDLE_OFF_MS = 60000, HTTP_TIMEOUT_MS = 30000;
 static constexpr size_t MAX_AUDIO = 600 * 1024;           // about 18 s at 16 kHz mono
 
-String ssid, pass, server;
+String ssid, pass, server, jarvis, token;
 uint8_t volume = 70;
 bool sound = true, i2sUp = false;
 uint32_t lastUseMs = 0;
@@ -42,12 +58,14 @@ I2SClass i2s;
 void load() {
   Preferences p; p.begin("vision", true);
   ssid = p.getString("ssid", ""); pass = p.getString("pass", ""); server = p.getString("server", "");
+  jarvis = p.getString("jarvis", ""); token = p.getString("token", "");
   volume = p.getUChar("vol", volume); sound = p.getBool("sound", sound);
   p.end();
 }
 void save() {
   Preferences p; p.begin("vision", false);
   p.putString("ssid", ssid); p.putString("pass", pass); p.putString("server", server);
+  p.putString("jarvis", jarvis); p.putString("token", token);
   p.putUChar("vol", volume); p.putBool("sound", sound);
   p.end();
 }
@@ -97,10 +115,33 @@ void speak(uint8_t* wav, size_t len) {
   delay(60); digitalWrite(PIN_AMP_SD, LOW);
 }
 
+// https:// addresses need the right time to check the certificate: ask the internet for it.
+bool clockOk() {
+  if (time(nullptr) > 1700000000) return true;
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+  for (uint32_t t0 = millis(); millis() - t0 < 6000; delay(100))
+    if (time(nullptr) > 1700000000) return true;
+  return false;
+}
+
+// Starts an HTTP request to `url`; https:// ones trust only the two roots above. `tls` must outlive `http`.
+bool openUrl(HTTPClient& http, WiFiClientSecure& tls, const String& url) {
+  if (!url.startsWith("https://")) return http.begin(url);
+  if (!clockOk()) return false;
+  tls.setCACert(LYRA_ROOTS);
+  return http.begin(tls, url);
+}
+
+const char* failText(int code) {
+  return code == 401 ? "Bad token" : code == 429 ? "Slow down" : code == 413 ? "Too big" :
+         code == 504 ? "Too slow" : code < 0 ? "No Jarvis" : "Jarvis error";
+}
+
 // One look. Blocks for a few seconds; the display says what is happening.
 void look(const char* question) {
   lastUseMs = millis();
-  if (!ssid.length() || !server.length()) { showAnswer("Set WIFI and SERVER first", 6000); return; }
+  const bool viaJarvis = jarvis.length() && token.length() >= 16;     // else the old vision_server.py
+  if (!ssid.length() || (!viaJarvis && !server.length())) { showAnswer("Set WIFI and JARVIS+TOKEN", 6000); return; }
 
   showAnswer("Looking...", 60000);
   digitalWrite(PIN_LED, HIGH);                            // on before the sensor is powered
@@ -115,8 +156,11 @@ void look(const char* question) {
   if (!wifiUp()) text = "No Wi-Fi";
   else {
     showAnswer("Thinking...", 60000);
+    WiFiClientSecure tls;
     HTTPClient http;
-    http.begin(server + (sound ? "/identify" : "/identify?audio=0"));
+    const String url = viaJarvis ? jarvis + "/glasses/look" : server + (sound ? "/identify" : "/identify?audio=0");
+    if (!openUrl(http, tls, url)) { esp_camera_fb_return(fb); esp_camera_deinit(); digitalWrite(PIN_LED, LOW); showAnswer("No clock or address", 4000); return; }
+    if (viaJarvis) http.addHeader("X-Glasses-Token", token);
     http.setTimeout(HTTP_TIMEOUT_MS);
     const char* keep[] = {"X-Text"};
     http.collectHeaders(keep, 1);
@@ -134,7 +178,7 @@ void look(const char* question) {
         }
         if (audioLen != (size_t)size) audioLen = 0;       // cut short: text only
       }
-    } else text = code < 0 ? "No server" : "Server error";
+    } else text = viaJarvis ? failText(code) : code < 0 ? "No server" : "Server error";
     http.end();
   }
   esp_camera_fb_return(fb);
@@ -142,6 +186,92 @@ void look(const char* question) {
   digitalWrite(PIN_LED, LOW);                             // camera is off again
 
   say("# look: %s (http %d, %u bytes of speech)", text.c_str(), code, (unsigned)audioLen);
+  showAnswer(text.length() ? text.c_str() : "No answer", 12000);
+  if (audioLen) speak(audio, audioLen);
+  free(audio);
+  lastUseMs = millis();
+}
+
+// ---- push-to-talk ---------------------------------------------------------------------
+static constexpr int PIN_MIC_CLK = 42, PIN_MIC_DATA = 41;
+static constexpr uint32_t TALK_MAX_MS = 10000, TALK_WAIT_MS = 4000, TALK_QUIET_MS = 1200;
+static constexpr size_t TALK_MAX_BYTES = 16000 * 2 * 10;
+
+using lyrawav::rms;
+void wavHeader(uint8_t* h, uint32_t pcm) { lyrawav::header(h, pcm); }
+
+// Opens the microphone, records one utterance into buf+44, closes it. Returns PCM bytes (0 = none).
+size_t record(uint8_t* buf) {
+  if (i2sUp) { i2s.end(); i2sUp = false; }                // the speaker's port is closed first
+  digitalWrite(PIN_AMP_SD, LOW);
+  I2SClass mic;
+  mic.setPinsPdmRx(PIN_MIC_CLK, PIN_MIC_DATA);
+  if (!mic.begin(I2S_MODE_PDM_RX, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) { say("! mic start failed"); return 0; }
+  int16_t* pcm = (int16_t*)(buf + 44);
+  const size_t chunk = 320;                               // 20 ms
+  size_t n = 0; bool spoke = false; uint32_t noise = 0, thr = 0, quietSince = 0;
+  uint32_t t0 = millis();
+  for (int i = 0; i < 6; i++) { int16_t junk[chunk]; mic.readBytes((char*)junk, sizeof(junk)); }   // mic settling
+  for (int i = 0; i < 10; i++) {                          // ~200 ms of room noise sets the threshold
+    mic.readBytes((char*)(pcm + n), chunk * 2);
+    noise = max(noise, rms(pcm + n, chunk));
+  }
+  thr = max<uint32_t>(noise * 3, 400);
+  while (millis() - t0 < TALK_MAX_MS && (n + chunk) * 2 <= TALK_MAX_BYTES) {
+    size_t got = mic.readBytes((char*)(pcm + n), chunk * 2) / 2;
+    if (!got) { delay(2); continue; }
+    uint32_t level = rms(pcm + n, got);
+    n += got;
+    if (level > thr) { spoke = true; quietSince = 0; }
+    else if (spoke) { if (!quietSince) quietSince = millis(); else if (millis() - quietSince > TALK_QUIET_MS) break; }
+    else if (millis() - t0 > TALK_WAIT_MS) break;       // nobody spoke
+  }
+  mic.end();
+  if (!spoke) return 0;
+  wavHeader(buf, n * 2);
+  return n * 2;
+}
+
+void talk() {
+  lastUseMs = millis();
+  if (!ssid.length() || !jarvis.length() || token.length() < 16) { showAnswer("Set WIFI, JARVIS, TOKEN", 6000); return; }
+  uint8_t* buf = (uint8_t*)ps_malloc(44 + TALK_MAX_BYTES);
+  if (!buf) { showAnswer("Out of memory", 4000); return; }
+  digitalWrite(PIN_LED, HIGH);                            // lit for exactly as long as the mic is open
+  showAnswer("Listening...", 15000);
+  size_t pcm = record(buf);
+  digitalWrite(PIN_LED, LOW);
+  if (!pcm) { free(buf); showAnswer("Didn't hear you", 3000); return; }
+
+  String text; uint8_t* audio = nullptr; size_t audioLen = 0; int code = -1;
+  if (!wifiUp()) text = "No Wi-Fi";
+  else {
+    showAnswer("Thinking...", 60000);
+    WiFiClientSecure tls;
+    HTTPClient http;
+    if (!openUrl(http, tls, jarvis + "/glasses/ask")) { free(buf); showAnswer("No clock or address", 4000); return; }
+    http.setTimeout(HTTP_TIMEOUT_MS);
+    const char* keep[] = {"X-Text"};
+    http.collectHeaders(keep, 1);
+    http.addHeader("Content-Type", "audio/wav");
+    http.addHeader("X-Glasses-Token", token);
+    code = http.POST(buf, 44 + pcm);
+    if (code == 200) {
+      text = http.header("X-Text");
+      int size = http.getSize();
+      if (sound && size > 44 && (size_t)size <= MAX_AUDIO && (audio = (uint8_t*)ps_malloc(size))) {
+        NetworkClient* in = http.getStreamPtr();
+        for (uint32_t t1 = millis(); audioLen < (size_t)size && millis() - t1 < HTTP_TIMEOUT_MS;) {
+          int got = in->read(audio + audioLen, size - audioLen);
+          if (got > 0) { audioLen += got; t1 = millis(); } else delay(2);
+        }
+        if (audioLen != (size_t)size) audioLen = 0;
+      }
+    } else text = failText(code);
+    http.end();
+  }
+  free(buf);                                              // the recording is gone
+  say("# talk: %s (http %d, %u bytes of speech)", text.c_str(), code, (unsigned)audioLen);
   showAnswer(text.length() ? text.c_str() : "No answer", 12000);
   if (audioLen) speak(audio, audioLen);
   free(audio);
@@ -161,6 +291,9 @@ bool command(const String& c) {
   else if (c.startsWith("SERVER ")) { server = c.substring(7); server.trim(); if (server.endsWith("/")) server.remove(server.length() - 1); save(); say("# server %s", server.c_str()); }
   else if (sscanf(c.c_str(), "VOLUME %d", &v) == 1) { volume = constrain(v, 0, 100); save(); }
   else if (c.startsWith("SOUND ")) { sound = c.endsWith("1"); save(); }
+  else if (c.startsWith("JARVIS ")) { jarvis = c.substring(7); jarvis.trim(); if (jarvis.endsWith("/")) jarvis.remove(jarvis.length() - 1); save(); say("# jarvis %s", jarvis.c_str()); }
+  else if (c.startsWith("TOKEN ")) { token = c.substring(6); token.trim(); save(); say("# token %s", token.length() >= 16 ? "set" : "too short (16+ characters)"); }
+  else if (c == "TALK") talk();
   else if (c == "LOOK") look(nullptr);
   else if (c.startsWith("LOOK ")) look(c.c_str() + 5);
   else return false;
@@ -172,6 +305,7 @@ void service() {
 }
 
 void info() {
+  say("# talk: jarvis %s token %s", jarvis.length() ? jarvis.c_str() : "unset", token.length() >= 16 ? "set" : "unset");
   say("# vision: wifi %s (%s) server %s volume %u sound %d",
       ssid.length() ? ssid.c_str() : "unset", WiFi.status() == WL_CONNECTED ? "up" : "down",
       server.length() ? server.c_str() : "unset", volume, sound);
