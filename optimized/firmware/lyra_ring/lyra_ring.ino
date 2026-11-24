@@ -55,7 +55,7 @@ using namespace lyra;
 #define TX_UUID  "6E400203-B5A3-F393-E0A9-E50E24DCCA9E"
 
 static constexpr uint32_t IDLE_SLEEP_MS   = 5UL * 60 * 1000;   // deep sleep after 5 min idle
-// Dock mode. The charger gives ~21 mA and the ring's own load comes out of that: awake (13-23 mA
+// Dock mode. The charger gives ~15 mA (R30 68k) and the ring's own load comes out of that: awake (13-23 mA
 // with the CPU idle, ESP32-C3 datasheet table 5-8, plus BLE) it would eat the whole charge current
 // and the TP4054 would never see its 2.1 mA end-of-charge current. So on the dock the ring sleeps
 // (~tens of uA), wakes every DOCK_SLEEP_S to report to the lantern for a few seconds, sleeps again.

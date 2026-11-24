@@ -8,6 +8,6 @@ C20917,5,AO3400A N-MOSFET SOT-23,motor test circuit (TESTING.md 2.5)
 C2128,5,1N4148WS diode SOD-323,motor test circuit flyback
 C17408,20,100R 0805 resistor,motor test circuit gate resistor + cell internal-resistance test load
 C17414,20,10k 0805 resistor,motor test gate pull-down + dock hall sensor pull-up
-C25783,5,39k 0402 resistor 1%,R30 fallback if the 47k charge-current resistor misbehaves (26 mA)
-C25779,5,33k 0402 resistor 1%,R30 fallback 2 (30 mA = the cell's 1C limit; never go lower)
-C36871,5,68k 0402 resistor 1%,R30 alternative if the cell is rated only 0.5C (14.7 mA); not the 20 mA of the 47k default
+C25783,5,39k 0402 resistor 1%,spare R30 value (26 mA): only if the cell is confirmed 1C-rated and 68k proves unstable
+C25779,5,33k 0402 resistor 1%,spare R30 value (30 mA = a 30 mAh cell's 1C limit; never go lower)
+C36871,5,68k 0402 resistor 1%,R30's design value (14.7 mA) - spares for the charger bench test

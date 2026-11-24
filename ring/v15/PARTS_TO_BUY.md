@@ -49,4 +49,4 @@ ESP32-C3, LSM6DSV motion sensor (C41785564, 801 in stock), TPS7A2033 regulator (
 chip, AO3400A motor FET (Q1), crystal, antenna, LED and all the small caps and resistors.
 
 **Don't use a TP4056 charger module** to charge the 30 mAh cell: they charge at 1 A by default and will
-destroy it. The board's own charger (TP4054, about 21 mA) does the charging.
+destroy it. The board's own charger (TP4054, about 15 mA with R30 = 68 kΩ) does the charging.

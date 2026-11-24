@@ -110,7 +110,7 @@ P('D2', 'Device', 'D_Schottky_Small', 'B5819WS', 'Diode_SMD:D_SOD-323', 'C64886'
 C('C30', '1uF', 'C28323', 'VCHG', 'GND', FP_C8)
 P('U5', 'Battery_Management', 'LTC4054ES5-4.2', 'TP4054-42-SOT25R', 'Package_TO_SOT_SMD:SOT-23-5', 'C32574', {
     '1': 'CHRG_N', '2': 'GND', '3': 'VBAT', '4': 'VCHG', '5': 'PROG'})
-R('R30', '47k', 'C25792', 'PROG', 'GND')        # I = 1000 V / 47k = ~21 mA (0.7C for 30 mAh)
+R('R30', '68k', 'C36871', 'PROG', 'GND')        # I = 1000 V / 68k = ~14.7 mA (0.49C: safe for cells rated 0.5C or 1C)
 # CHRG_N open-drain. External 10k pull-up REQUIRED: after a charge ends the TP4054 keeps a weak
 # 8-35 uA pull-down on CHRG (datasheet); against the ESP32's 45k internal pull-up that sits at
 # ~1.7-2.9 V, below VIH 2.475 V -> 'still charging' forever. With 10k: >= 2.95 V.

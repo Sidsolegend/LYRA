@@ -5467,7 +5467,7 @@
       (effects
         (font
           (size 1.016 1.016))))
-    (property "Value" "47k"
+    (property "Value" "68k"
       (at 227.84 177.8 90)
       (effects
         (font
@@ -5484,7 +5484,7 @@
         (font
           (size 1.27 1.27))
         (hide yes)))
-    (property "LCSC" "C25792"
+    (property "LCSC" "C36871"
       (at 226.06 177.8 0)
       (effects
         (font

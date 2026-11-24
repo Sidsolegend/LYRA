@@ -29,7 +29,7 @@ A = dict(
     MOTOR_R=3.0 / 0.12, MOTOR_L=0.5e-3, HAPTIC_DUTY=190 / 255, I_MOTOR_RUN_mA=80.0,   # running (back-EMF) vs 120 mA start
     # TP4054 (datasheet): I = 1000 V / R_PROG, CV 4.2 V, end of charge at I/10, recharge at 4.05 V,
     # CHRG weak pull-down 8-35 uA after the end of charge; B5819WS ~0.3 V at 20 mA
-    R_PROG=47e3, V_CV=4.2, V_RECHG=4.05, VCHG_IN=5.0, VF_D2=0.30, CHRG_WEAK_uA=(8, 35), R31=10e3,
+    R_PROG=68e3, V_CV=4.2, V_RECHG=4.05, VCHG_IN=5.0, VF_D2=0.30, CHRG_WEAK_uA=(8, 35), R31=10e3,
     VIH=0.75 * 3.3, VIL=0.25 * 3.3,
     # LED KT-0805G (LCSC page: Vf 2.6-3.1 V), R50 33R, GPIO output ~25 ohm at 20 mA drive (est.)
     LED_VF=(2.6, 3.1), R50=33.0, R_GPIO=25.0,
