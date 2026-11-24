@@ -1,0 +1,12 @@
+units (kept >= 50% before): 138673; failures 9326 (6.7%); subjects 13
+  AUC critical gain (label-free)               0.783
+  AUC margin only                              0.731
+  AUC shift size only                          0.549
+  AUC critical gain (class gain, diagnostic)   0.933
+  AUC SD margin                                0.760
+  critical gain (label-free) minus margin only: +0.051 [95% CI -0.007, +0.086]
+  critical gain (label-free) minus SD margin: +0.023 [95% CI -0.034, +0.049]
+  critical gain (label-free) minus shift size only: +0.234 [95% CI +0.171, +0.282]
+  wide-margin units (|ln k*| above median): 69325; failures among them 1703; of those, gain crossed k* in 1
+  wide-margin units where the gain crossed k*: 134, failure rate 0.7%; did not cross: 69191, failure rate 2.5%
+  narrow-margin units where the gain crossed k*: 3580, failure rate 28.4%; did not cross: 65768, failure rate 10.0%
