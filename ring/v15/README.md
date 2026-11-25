@@ -139,6 +139,8 @@ Ring pockets (all checked by `build_ring.py` and `check_board_3d.py`):
 
 ## Lantern dock
 Use `../lantern/v15/` (`RING=v15 python build_dock.py`).
+Print the peg (`lantern_peg_removable_PRINT`) with **tree supports, build plate only**: its round underside overhangs,
+and build-plate-only keeps supports out of the pogo-pin holes. The socket and display plug need no supports.
 Assembled view (look only): `RING=v15 python make_lantern_assembled.py` writes `../lantern/v15/view/`
 (lantern with the peg, with the display plug, with the ring docked, and the ring on its own).
 - Charge pins at x ±3.4, y 7.7.

@@ -10,7 +10,7 @@
 #    each can grow before it touches plastic = its real clearance (FDM pockets print ~0.1-0.2 mm small)
 #  4 dock: pogo pins, plug rods, hall sensor in the printed peg / socket, same clearance test
 # Every boolean is backed by a positive control; an exception is reported as ERROR, never as a pass. Exit 1 on FAIL/ERROR.
-import os, sys, json, time, filecmp, importlib.util, warnings
+import os, sys, json, time, filecmp, importlib.util, tempfile, itertools, warnings
 warnings.filterwarnings('ignore')
 import numpy as np, trimesh, shapely.geometry as sg
 from build123d import Mesher, Face, Wire, Vector, Box, Cylinder, Pos, Rot, Align, extrude
@@ -66,7 +66,18 @@ for rel, src, asm, n_exp, thick in FILES:
     if not os.path.exists(p): log('FAIL', name, 'missing from the bundle'); continue
     if not filecmp.cmp(p, src, shallow=False): log('FAIL', name, 'differs from its source %s (re-copy the bundle)' % src)
     try:
-        shapes, dt = load_b3d(p)
+        # multi-body files (gems, the wearable slice, the board dummy): OpenCascade reads several shells as ONE invalid
+        # solid, so split them first and check each body on its own (plus that they don't overlap)
+        bodies = trimesh.load(p, force='mesh').split(only_watertight=False)
+        if len(bodies) > 1:
+            shapes, dt = [], 0.0
+            with tempfile.TemporaryDirectory() as td:
+                for k, b in enumerate(bodies):
+                    f = os.path.join(td, 'b%d.stl' % k); b.export(f); sh, t = load_b3d(f); shapes += sh; dt += t
+            ov = sum(overlap(a, b) for a, b in itertools.combinations(shapes, 2))
+            if ov > 0.001: log('FAIL', name, 'its %d bodies overlap by %.3f mm3' % (len(shapes), ov))
+        else:
+            shapes, dt = load_b3d(p)
     except Exception as e:
         log('ERROR', name, 'build123d could not import it: %s' % e); continue
     kinds = sorted({type(s).__name__ for s in shapes}); valid = all(s.is_valid for s in shapes)
@@ -94,7 +105,9 @@ section('2. print pose (bed contact, mid-air areas; CANIS print_check.py at 0.1 
 try:
     spec = importlib.util.spec_from_file_location('print_check', PRINT_CHECK); pc = importlib.util.module_from_spec(spec); spec.loader.exec_module(pc)
     pc.PITCH, pc.MIN_AREA = 0.1, 1.0
-    SUPPORTS = {'1_band_PRINT.stl'}                                       # printed with tree supports on purpose (finger hole)
+    # printed with supports on purpose: the band (finger hole); the peg lies on its side so its pogo bores stay
+    # vertical (their 0.05 mm fit needs round holes), and its round underside needs tree supports from the build plate
+    SUPPORTS = {'1_band_PRINT.stl', 'lantern_peg_removable_PRINT.stl'}
     for rel, *_ in FILES:
         name = rel.split('/')[-1]; tris = pc.load_stl(os.path.join(BUNDLE, rel)); s = pc.support_analysis(tris)
         bad = [r for r in s['midair'] if r['cantilever_mm2'] > pc.MIN_AREA and (r['reach_mm'] or 99) > pc.SAFE_DIST]
@@ -148,55 +161,57 @@ def prism(poly, z0, z1):
 
 # ------------------------------------------------------------------ 3. bought parts in the printed ring (ring coords)
 section('3. bought parts in the printed ring (clearance before they touch plastic)')
-try:
-    S = {}
-    for n in ('band', 'motor_lid', 'face_plate', 'diffuser'):
-        sh, dt = load_b3d(os.path.join(OUT_A, n + '.stl')); S[n] = sh[0]; print('    loaded %s (%.0f s)' % (n, dt), flush=True)
-    # positive control: the lid pushed 0.3 mm down must hit the housing it sits on
-    ctrl = overlap(Pos(0, 0, -0.3) * S['motor_lid'], S['band'])
-    log('PASS' if ctrl > 0.01 else 'ERROR', 'control: lid 0.3 mm low', 'overlap %.3f mm3 (must be > 0, else the boolean checks are blind)' % ctrl)
-    OL = json.load(open(os.path.join(HERE, 'kicad', 'outline.json'))); bpoly = sg.Polygon(OL['outline']).buffer(0)
-    clearance('board (KiCad outline) in cavity', lambda g: prism(bpoly.buffer(g, join_style=2), PB + 0.02, PB + OL['thickness']),
-              [S['band'], S['motor_lid']], 0.15, '; routed board outlines are typically +-0.1-0.2 mm')
-    clearance('cell 12 x 10 (sides)', lambda g: box(BCX - 6 - g, BCX + 6 + g, -5 - g, 5 + g, PB - 0.1 - 3.0 + 0.3, PB - 0.1), [S['band']], 0.20)
-    # cell thickness: grown upward it meets the board (0.1 mm gap, 0.06 of it Kapton)
-    board = prism(bpoly, PB, PB + OL['thickness'])
-    clearance('cell 3.0 mm thick (top)', lambda g: box(BCX - 6, BCX + 6, -5, 5, PB - 0.1 - 3.0 + 0.3, PB - 0.1 + g), [board], 0.10,
-              '; Kapton (0.06) uses most of it: a cell over ~3.04 mm lifts the board off its ledge')
-    m = I['motor']
-    clearance('motor 4.5 x 11.6 (sides)', lambda g: box(m[0] - g, m[1] + g, m[2] - g, m[3] + g, m[4] + 0.05, m[5]), [S['band'], S['motor_lid']], 0.20)
-    for (x, y), lab in zip(I['charge'], ('-', '+')):
-        zb = BCZ + np.sqrt(RB ** 2 - (x - BCX) ** 2) + 0.05
-        clearance('brass rod %s (2.0 in 2.1 hole)' % lab, lambda g, x=x, y=y, zb=zb: zcyl(x, y, 1.0 + g, zb, PB - 1.05), [S['band']], 0.05,
-                  '; the t5 hole test tells you if your printer needs 2.2')
-    mx, my, md, mz0, mz1 = I['magnet']
-    clearance('magnet 3 x 1 in face plate', lambda g: zcyl(mx, my, md / 2 + g, mz0 + 0.02, mz1 - 0.02), [S['face_plate']], 0.15)
-except Exception as e:
-    log('ERROR', 'ring parts', 'could not run: %s' % e)
+if os.environ.get('B3D_QUICK'): print('    (B3D_QUICK: sections 3-4 skipped)'); RES.append('INFO')
+else:
+ try:
+     S = {}
+     for n in ('band', 'motor_lid', 'face_plate', 'diffuser'):
+         sh, dt = load_b3d(os.path.join(OUT_A, n + '.stl')); S[n] = sh[0]; print('    loaded %s (%.0f s)' % (n, dt), flush=True)
+     # positive control: the lid pushed 0.3 mm down must hit the housing it sits on
+     ctrl = overlap(Pos(0, 0, -0.3) * S['motor_lid'], S['band'])
+     log('PASS' if ctrl > 0.01 else 'ERROR', 'control: lid 0.3 mm low', 'overlap %.3f mm3 (must be > 0, else the boolean checks are blind)' % ctrl)
+     OL = json.load(open(os.path.join(HERE, 'kicad', 'outline.json'))); bpoly = sg.Polygon(OL['outline']).buffer(0)
+     clearance('board (KiCad outline) in cavity', lambda g: prism(bpoly.buffer(g, join_style=2), PB + 0.02, PB + OL['thickness']),
+               [S['band'], S['motor_lid']], 0.15, '; routed board outlines are typically +-0.1-0.2 mm')
+     clearance('cell 12 x 10 (sides)', lambda g: box(BCX - 6 - g, BCX + 6 + g, -5 - g, 5 + g, PB - 0.1 - 3.0 + 0.3, PB - 0.1), [S['band']], 0.20)
+     # cell thickness: grown upward it meets the board (0.1 mm gap, 0.06 of it Kapton)
+     board = prism(bpoly, PB, PB + OL['thickness'])
+     clearance('cell 3.0 mm thick (top)', lambda g: box(BCX - 6, BCX + 6, -5, 5, PB - 0.1 - 3.0 + 0.3, PB - 0.1 + g), [board], 0.10,
+               '; Kapton (0.06) uses most of it: a cell over ~3.04 mm lifts the board off its ledge')
+     m = I['motor']
+     clearance('motor 4.5 x 11.6 (sides)', lambda g: box(m[0] - g, m[1] + g, m[2] - g, m[3] + g, m[4] + 0.05, m[5]), [S['band'], S['motor_lid']], 0.20)
+     for (x, y), lab in zip(I['charge'], ('-', '+')):
+         zb = BCZ + np.sqrt(RB ** 2 - (x - BCX) ** 2) + 0.05
+         clearance('brass rod %s (2.0 in 2.1 hole)' % lab, lambda g, x=x, y=y, zb=zb: zcyl(x, y, 1.0 + g, zb, PB - 1.05), [S['band']], 0.05,
+                   '; the t5 hole test tells you if your printer needs 2.2')
+     mx, my, md, mz0, mz1 = I['magnet']
+     clearance('magnet 3 x 1 in face plate', lambda g: zcyl(mx, my, md / 2 + g, mz0 + 0.02, mz1 - 0.02), [S['face_plate']], 0.15)
+ except Exception as e:
+     log('ERROR', 'ring parts', 'could not run: %s' % e)
 
-# ------------------------------------------------------------------ 4. dock parts (dock coords, as build_dock.py makes them)
-section('4. dock: bought parts in the printed peg and socket')
-try:
-    CZ = -0.87; PEG_R = 19.8 / 2 - 0.25
-    band_tm = trimesh.load(os.path.join(OUT_A, 'band.stl')); RING_HALF = (band_tm.bounds[1, 1] - band_tm.bounds[0, 1]) / 2
-    Y_STOP = RING_HALF + 0.2; Y_DISC = Y_STOP + 2.4; Y_TIP = Y_STOP - (2 * RING_HALF - 0.4)
-    peg, dt = load_b3d(os.path.join(DOCK, 'lantern_peg_removable.stl')); peg = peg[0]
-    sock, dt2 = load_b3d(os.path.join(DOCK, 'lantern_center_socket_60.stl')); sock = sock[0]
-    Y_BACK = sock.bounding_box().max.Y; Y_FLOOR = Y_BACK - (8.0 - 0.5 - 0.8); PLUG_LEN = Y_FLOOR - 0.3 - Y_DISC
-    ctrl = overlap(box(-1, 1, -1, 1, CZ - 7, CZ - 5), peg)                        # solid peg body there (8 mm3)
-    log('PASS' if ctrl > 1.0 else 'ERROR', 'control: probe in peg body', 'overlap %.2f mm3 (must be > 0)' % ctrl)
-    for x in (-3.4, 3.4):                                                          # ring charge pogo pins (pointing -z)
-        zp = CZ - np.sqrt(PEG_R ** 2 - x ** 2); seat = zp - 0.8 + (8.0 - 0.5)
-        clearance('ring pogo barrel x=%+.1f' % x, lambda g, x=x, zp=zp, seat=seat: zcyl(x, 7.7, 0.75 + g, zp + 1.2, seat - 0.05), [peg], 0.05)
-        clearance('ring pogo collar x=%+.1f' % x, lambda g, x=x, seat=seat: zcyl(x, 7.7, 1.0 + g, seat + 0.02, seat + 0.5), [peg], 0.20)
-    for r, a, lab in ((0.0, 0.0, 'GND'), (2.6, 0.0, '5V'), (5.0, np.pi, 'HALL')):
-        x, z = r * np.cos(a), CZ + r * np.sin(a)
-        clearance('socket pogo %s' % lab, lambda g, x=x, z=z: ycyl(x, z, 0.75 + g, Y_FLOOR + 1.2, Y_BACK - 0.05), [sock], 0.05)
-        clearance('plug rod %s' % lab, lambda g, x=x, z=z: ycyl(x, z, 1.0 + g, Y_DISC + PLUG_LEN - 3.5 + 0.05, Y_DISC + PLUG_LEN), [peg], 0.05)
-    y0 = Y_TIP + 0.5 + 0.05                                                        # A3144 (UA, ~4.1 x 1.6 x 3.0) flat on the pocket's front wall
-    clearance('hall sensor A3144 in pocket', lambda g: box(-2.05 - g, 2.05 + g, y0, y0 + 1.6, CZ - 1.5 - g, CZ + 1.5 + g), [peg], 0.25)
-except Exception as e:
-    log('ERROR', 'dock parts', 'could not run: %s' % e)
+ # ------------------------------------------------------------------ 4. dock parts (dock coords, as build_dock.py makes them)
+ section('4. dock: bought parts in the printed peg and socket')
+ try:
+     CZ = -0.87; PEG_R = 19.8 / 2 - 0.25
+     band_tm = trimesh.load(os.path.join(OUT_A, 'band.stl')); RING_HALF = (band_tm.bounds[1, 1] - band_tm.bounds[0, 1]) / 2
+     Y_STOP = RING_HALF + 0.2; Y_DISC = Y_STOP + 2.4; Y_TIP = Y_STOP - (2 * RING_HALF - 0.4)
+     peg, dt = load_b3d(os.path.join(DOCK, 'lantern_peg_removable.stl')); peg = peg[0]
+     sock, dt2 = load_b3d(os.path.join(DOCK, 'lantern_center_socket_60.stl')); sock = sock[0]
+     Y_BACK = sock.bounding_box().max.Y; Y_FLOOR = Y_BACK - (8.0 - 0.5 - 0.8); PLUG_LEN = Y_FLOOR - 0.3 - Y_DISC
+     ctrl = overlap(box(-1, 1, -1, 1, CZ - 7, CZ - 5), peg)                        # solid peg body there (8 mm3)
+     log('PASS' if ctrl > 1.0 else 'ERROR', 'control: probe in peg body', 'overlap %.2f mm3 (must be > 0)' % ctrl)
+     for x in (-3.4, 3.4):                                                          # ring charge pogo pins (pointing -z)
+         zp = CZ - np.sqrt(PEG_R ** 2 - x ** 2); seat = zp - 0.8 + (8.0 - 0.5)
+         clearance('ring pogo barrel x=%+.1f' % x, lambda g, x=x, zp=zp, seat=seat: zcyl(x, 7.7, 0.75 + g, zp + 1.2, seat - 0.05), [peg], 0.05)
+         clearance('ring pogo collar x=%+.1f' % x, lambda g, x=x, seat=seat: zcyl(x, 7.7, 1.0 + g, seat + 0.02, seat + 0.5), [peg], 0.20)
+     for r, a, lab in ((0.0, 0.0, 'GND'), (2.6, 0.0, '5V'), (5.0, np.pi, 'HALL')):
+         x, z = r * np.cos(a), CZ + r * np.sin(a)
+         clearance('socket pogo %s' % lab, lambda g, x=x, z=z: ycyl(x, z, 0.75 + g, Y_FLOOR + 1.2, Y_BACK - 0.05), [sock], 0.05)
+         clearance('plug rod %s' % lab, lambda g, x=x, z=z: ycyl(x, z, 1.0 + g, Y_DISC + PLUG_LEN - 3.5 + 0.05, Y_DISC + PLUG_LEN), [peg], 0.05)
+     y0 = Y_TIP + 0.5 + 0.05                                                        # A3144 (UA, ~4.1 x 1.6 x 3.0) flat on the pocket's front wall
+     clearance('hall sensor A3144 in pocket', lambda g: box(-2.05 - g, 2.05 + g, y0, y0 + 1.6, CZ - 1.5 - g, CZ + 1.5 + g), [peg], 0.25)
+ except Exception as e:
+     log('ERROR', 'dock parts', 'could not run: %s' % e)
 
 n = {k: RES.count(k) for k in ('PASS', 'WARN', 'FAIL', 'ERROR', 'INFO')}
 print('\nRESULT: %d pass, %d warn, %d fail, %d error, %d info  (%.0f s)' % (n['PASS'], n['WARN'], n['FAIL'], n['ERROR'], n['INFO'], time.time() - T0), flush=True)
