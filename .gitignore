@@ -27,3 +27,6 @@ IMG_*.jpg
 IMG_*.JPG
 IMG_*.HEIC
 IMG_*.heic
+
+# print bundle for the ring (derived from the personal-use HBO ring and lantern models): never commit
+LYRA_ring_prints/
