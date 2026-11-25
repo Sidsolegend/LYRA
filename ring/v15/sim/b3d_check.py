@@ -10,7 +10,7 @@
 #    each can grow before it touches plastic = its real clearance (FDM pockets print ~0.1-0.2 mm small)
 #  4 dock: pogo pins, plug rods, hall sensor in the printed peg / socket, same clearance test
 # Every boolean is backed by a positive control; an exception is reported as ERROR, never as a pass. Exit 1 on FAIL/ERROR.
-import os, sys, json, time, filecmp, importlib.util, tempfile, itertools, warnings
+import os, sys, json, time, filecmp, importlib.util, tempfile, itertools, gc, warnings
 warnings.filterwarnings('ignore')
 import numpy as np, trimesh, shapely.geometry as sg
 from build123d import Mesher, Face, Wire, Vector, Box, Cylinder, Pos, Rot, Align, extrude
@@ -61,8 +61,11 @@ FILES = [  # (path in bundle, source file, assembly part in out/A or None, expec
 ]
 print('LYRA ring v1.5 - build123d (OpenCascade) check of everything printed\nbundle: %s' % BUNDLE, flush=True)
 section('1. print bundle: files, solids, scale, bed')
+ONLY = os.environ.get('B3D_ONLY')                                           # e.g. B3D_ONLY=t2_,peg: check just these files
 for rel, src, asm, n_exp, thick in FILES:
     name = rel.split('/')[-1]; p = os.path.join(BUNDLE, rel)
+    if ONLY and not any(k in name for k in ONLY.split(',')): continue
+    shapes = None; gc.collect()                                             # free the previous part (OpenCascade solids are big)
     if not os.path.exists(p): log('FAIL', name, 'missing from the bundle'); continue
     if not filecmp.cmp(p, src, shallow=False): log('FAIL', name, 'differs from its source %s (re-copy the bundle)' % src)
     try:
@@ -74,7 +77,11 @@ for rel, src, asm, n_exp, thick in FILES:
             with tempfile.TemporaryDirectory() as td:
                 for k, b in enumerate(bodies):
                     f = os.path.join(td, 'b%d.stl' % k); b.export(f); sh, t = load_b3d(f); shapes += sh; dt += t
-            ov = sum(overlap(a, b) for a, b in itertools.combinations(shapes, 2))
+            # body-vs-body overlap with manifold: OpenCascade blows up (killed, out of memory) on bodies that share a
+            # flat face, like the board dummy's plate and part block
+            ov = 0.0
+            for a, b in itertools.combinations(bodies, 2):
+                h = trimesh.boolean.intersection([a, b], engine='manifold'); ov += abs(h.volume) if len(h.faces) else 0.0
             if ov > 0.001: log('FAIL', name, 'its %d bodies overlap by %.3f mm3' % (len(shapes), ov))
         else:
             shapes, dt = load_b3d(p)
@@ -109,7 +116,9 @@ try:
     # vertical (their 0.05 mm fit needs round holes), and its round underside needs tree supports from the build plate
     SUPPORTS = {'1_band_PRINT.stl', 'lantern_peg_removable_PRINT.stl'}
     for rel, *_ in FILES:
-        name = rel.split('/')[-1]; tris = pc.load_stl(os.path.join(BUNDLE, rel)); s = pc.support_analysis(tris)
+        name = rel.split('/')[-1]
+        if ONLY and not any(k in name for k in ONLY.split(',')): continue
+        tris = pc.load_stl(os.path.join(BUNDLE, rel)); s = pc.support_analysis(tris)
         bad = [r for r in s['midair'] if r['cantilever_mm2'] > pc.MIN_AREA and (r['reach_mm'] or 99) > pc.SAFE_DIST]
         longb = [r for r in s['midair'] if r['bridge_mm2'] > pc.MIN_AREA and (r['reach_mm'] or 99) > 15]
         msg = 'bed contact %.1f mm2 of %.1f footprint' % (s['bed_contact_mm2'], s['footprint_mm2'])
