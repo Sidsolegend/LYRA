@@ -389,6 +389,10 @@ J ALERT APPROVE? print the bracket (on phone)
 You should see the title bar and text on the glass, then the alert for 8 seconds. Send `INFO` for the
 mode and card count. `J CARD 1` (no text) clears a card, `J CLEAR` clears all.
 
+**If Jarvis shows "offline" on the page,** its app lock is on and Bluefy cannot scan Face ID. Type
+Jarvis's glasses token (`GLASSES_TOKEN` in its `.env`) once into the TOKEN box on the page and tap SAVE;
+the page keeps only a key derived from it. Details: `~/Desktop/jarvis2/docs/glasses.md`.
+
 **No glasses needed to try Jarvis's side:** `uv run python scripts/glasses_sim.py` in the Jarvis 2 repo
 draws the screen in the terminal.
 
