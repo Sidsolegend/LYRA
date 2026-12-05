@@ -41,6 +41,9 @@
 
 part = "all";
 vision = false;           // true = camera version
+c3 = false;               // true (with vision = true): the camera-version housing carrying an ESP32-C3 SuperMini,
+                          // camera turret plugged, until the XIAO Sense arrives: then drop the shim and the plugs
+round_speaker = false;    // true: the ear pod holds a 16 mm round speaker instead of the bone-conduction transducer
 
 /* [Glasses: MEASURE] */
 arm_t = 4.0;              // temple arm thickness (sideways)
@@ -73,18 +76,23 @@ sw_l = 8.6;  sw_w = 3.7;  sw_h = 3.6;              // SS12D00 slide switch body:
 wire_gap = 1.5;                                    // beside the battery / under the XIAO
 
 /* [Vision version only] */
+c3_l = 23.5;  c3_w = 17.5;  c3_t = 4.0;            // ESP32-C3 SuperMini, standing, USB-C down: MEASURE yours (caliper, 2026-12-06)
+spkr_d = 16.0;  spkr_t = 4.5;                      // SP10-16mm 1 W 8 ohm speaker: MEASURE yours
+brd_l = (vision && c3) ? max(xiao_l, c3_l) : xiao_l;   // bay height covers whichever board is longer
 sense_t = 10.5;                                    // XIAO Sense stack (XIAO + camera board), thickness
 vbatt_l = 30;  vbatt_h = 20;  vbatt_t = 6;         // 602030 LiPo, about 300 mAh
 amp_l = 18.6;  amp_h = 18;  amp_t = 3.4;           // MAX98357A board
 cam_s = 8.6;  cam_d = 6.5;  cam_lens = 6.2;        // OV2640 head: square side, depth, lens barrel
 led_d = 3.1;                                       // capture LED
-trans_l = 22;  trans_h = 14.5;  trans_t = 8;       // bone-conduction transducer: MEASURE yours
+trans_l = round_speaker ? spkr_d : 22;             // bone-conduction transducer (MEASURE yours), or the round speaker's bounding box
+trans_h = round_speaker ? spkr_d : 14.5;
+trans_t = round_speaker ? spkr_t : 8;
 press = 2.5;                                       // how far its face stands in from the arm's inner face
 
 /* [Shell] */
 wall = 1.2;  fit = 0.2;  slot_fit = 0.3;  snap = 0.4;
 rail_t = 2.0;  groove = 0.8;                       // cage rails; how deep the combiner sits in the upper one
-mort = 5;  slide = 1.5;                            // rail tongue length in the housing; focus travel
+mort = 5;  slide = 3.0;                            // rail tongue length in the housing; focus travel (+/- slide mm)
 m2_clear = 2.3;  m2_pilot = 1.7;  m2_head = 4.0;  screw_grip = 4.0;
 
 $fn = 64;
@@ -141,7 +149,7 @@ B_l = vision ? vbatt_l : batt_l;  B_h = vision ? vbatt_h : batt_h;  B_t = vision
 X_t = vision ? sense_t : xiao_t - 1;           // what stands in the XIAO bay, above its solder room
 bay_t = vision ? max(B_t + amp_t + 0.6, X_t, cam_s + 0.3 + led_d + 0.8 - wire_gap) + wire_gap
                : max(B_t, X_t) + wire_gap;
-elec_in = max(xiao_l, B_h) / 2 + fit;          // bay half-height
+elec_in = max(brd_l, B_h) / 2 + fit;          // bay half-height
 elec_h = elec_in + wall;
 back_t = m2_head + 0.4 + 1.2;                  // wall behind the OLED (takes a screw)
 post_t = m2_head + 0.4 + 1.6;                  // screw posts
@@ -162,6 +170,12 @@ x_b0 = vision ? xB0 : xA0;  x_b1 = vision ? xB1 : xA1;     // battery bay
 x_x0 = vision ? xA0 : xB0;  x_x1 = vision ? xA1 : xB1;     // XIAO bay
 sw_x = x_b1 - sw_l / 2 - 1.0;                  // switch centre, top rear of the battery bay
 turret_h = cam_s + 0.4 + wall;                 // vision: camera turret above the box
+// Battery hatch (camera layout, where the switch is not above the battery): a slot in the roof
+// over the battery lets it be unplugged and lifted straight out; the lid is a pressed-in plug.
+batt_hatch = vision && c3 && !sw_above;
+hatch_x0 = x_b0 + fit - 0.2;  hatch_x1 = x_b0 + fit + B_l + 0.2;
+hatch_y0 = yb0;  hatch_y1 = yb0 + B_t + 0.8;
+lid_c = 0.15;                                  // lid clearance in the slot
 
 // ---- arm channel ---------------------------------------------------------------
 arm_floor = -arm_h / 2 - fit - wall;
@@ -241,10 +255,12 @@ module elec_cut() {
   translate([sw_x - 2.6, yb0 + (sw_w + fit) / 2 - 1.2, z_ax + elec_in - 0.1]) cube([5.2, 2.4, wall + 1]);
   // antenna lead out of the top of the XIAO bay (the antenna sticks on the outer face)
   translate([(x_x0 + x_x1) / 2 - 1.5, yb0 + bay_t - 0.1, z_ax + elec_in - 3]) cube([3, wall + 1, 2.5]);
+  if (batt_hatch) translate([hatch_x0, hatch_y0, z_ax + elec_in - 0.5]) cube([hatch_x1 - hatch_x0, hatch_y1 - hatch_y0, wall + 1.5]);
   if (vision) {
     // turret: open below into the XIAO bay (the camera's flex comes straight up), lens and
     // capture LED through its front wall
     translate([x_x0, yb0, z_ax + elec_in - 0.1]) cube([cam_d + 0.5, bay_t, wall + cam_s + 0.5]);
+    // (the holes stay when c3 = true: the lens_plug and led_plug parts close them until the Sense is fitted)
     translate([x_x0 - wall - 1, cam_y, cam_z]) rotate([0, 90, 0]) cylinder(d = cam_lens, h = wall + 2);
     translate([x_x0 - wall - 1, led_y, cam_z]) rotate([0, 90, 0]) cylinder(d = led_d, h = wall + 2);
     // transducer wires out of the back, in the split face
@@ -306,7 +322,7 @@ module comb_glass(grow = 0, sweep = 0) hull() for (t = [0, sweep])
 
 // The lower rail stops at the lens ring: past it, only the upper rail (stiffened by a rib on
 // its back edge) carries on to the combiner, so nothing printed sits at or below eye level
-// in front of the pupil. The combiner hangs in the upper groove: fix it with a drop of glue.
+// in front of the pupil. The combiner hangs in the upper groove: hold it with a small piece of tape (nothing is glued, so it can come out).
 rib_t = 1.6;  rib_h = 4;
 module cage() difference() {
   union() {
@@ -330,6 +346,12 @@ module g_lens() translate([x_f, y_lf, z_ax]) rotate([90, 0, 0]) cylinder(d = len
 module g_mirror() translate([x_f, y_t, z_ax]) rotate(45) cube([mirror_w, mirror_t, mirror_h], center = true);
 module g_batt() translate([x_b0 + fit, yb0, z_ax - elec_in]) cube([B_l, B_t, B_h]);
 module g_xiao() translate([x_x0 + fit, yb0 + wire_gap, z_ax - xiao_l / 2]) cube([xiao_w, X_t, xiao_l]);
+// the hatch lid: a plug that fills the roof slot flush, with a small pull tab on top
+module batt_lid() {
+  cube([hatch_x1 - hatch_x0 - 2 * lid_c, hatch_y1 - hatch_y0 - 2 * lid_c, wall - 0.1]);
+  translate([(hatch_x1 - hatch_x0) / 2 - 3 - lid_c, (hatch_y1 - hatch_y0) / 2 - 1 - lid_c, wall - 0.1 - eps]) cube([6, 2, 0.9]);
+}
+module g_c3() translate([x_x0 + fit, yb0 + wire_gap, z_ax - c3_l / 2]) cube([c3_w, c3_t, c3_l]);
 module g_amp() translate([x_b0 + fit, yb0 + bay_t - amp_t, z_ax - elec_in]) cube([amp_l, amp_t, amp_h]);
 module g_cam() translate([x_x0, cam_y - (cam_s - 0.2) / 2, cam_z - (cam_s - 0.2) / 2]) cube([cam_d, cam_s - 0.2, cam_s - 0.2]);
 module g_switch() translate([sw_x - sw_l / 2, yb0, z_ax + elec_in - sw_h]) cube([sw_l, sw_w, sw_h]);
@@ -375,11 +397,19 @@ module ear_pod() difference() {
 }
 module g_trans() translate([wall + 0.2, pod_yb - trans_t, pod_z0 + 0.2]) cube([trans_l, trans_t, trans_h]);
 
+// c3 mode: a plate that fills the Sense's thickness behind the C3 so it cannot rattle. Remove it
+// when the Sense goes in. Presses the C3 against the bay's inner wall.
+module c3_shim() cube([c3_w, sense_t - c3_t - 0.4, c3_l - 2]);
+// c3 mode: close the camera and LED holes in the turret (push in from outside; pull out for the Sense)
+module lens_plug() cylinder(d = cam_lens - 0.3, h = wall + 0.8);
+module led_plug() cylinder(d = led_d - 0.3, h = wall + 0.8);
+
 module assembly() {
   color("#2f7d5b") bottom();
   color("#3d9a72", 0.8) top();
   color("#c9a227") cage();
   %g_arm(); %g_frame(); %g_oled(); %g_lens(); %g_mirror(); %comb_glass(); %g_batt(); %g_xiao(); %g_switch();
+  if (vision && c3) %g_c3();
   if (vision) { %g_amp(); %g_cam(); color("#4d4fa8") translate([x_end + 25, 0, 0]) ear_pod(); }
   %translate(pupil) sphere(2);
   %hull() { translate([x_oled, y_t, z_ax]) sphere(0.4); translate([x_f, y_t, z_ax]) sphere(0.4); }
@@ -408,7 +438,11 @@ else if (part == "ear_pod_print") rotate([0, -90, 0]) ear_pod();                
 else if (part == "fc_pod") intersection() { ear_pod(); union() { g_trans(); translate([-5, -arm_t, -arm_h / 2]) cube([pod_l + 10, arm_t, arm_h]); } }
 else if (part == "fc_parts") intersection() {
   printed();
-  union() { g_oled(); g_lens(); g_mirror(); comb_glass(); g_batt(); g_xiao(); g_switch(); if (vision) { g_amp(); g_cam(); } }
+  union() { g_oled(); g_lens(); g_mirror(); comb_glass(); g_batt(); g_xiao(); g_switch(); if (vision) { g_amp(); g_cam(); if (c3) g_c3(); } }
 }
+else if (part == "c3_shim") c3_shim();
+else if (part == "batt_lid") batt_lid();
+else if (part == "lens_plug") lens_plug();
+else if (part == "led_plug") led_plug();
 else if (part == "fc_frame") intersection() { printed(); union() { g_arm(); g_frame(); } }
 else if (part == "fc_beam") intersection() { printed(); g_beam(); }

@@ -155,7 +155,7 @@ The bottom half, split face up: light channel and OLED pocket at the left, then 
 
 1. **Mirror.** Cut the acrylic mirror to 14 x 10 mm. Peel the film. Stand it in the diagonal slot of the bottom half, mirror side toward the OLED and the opening.
 2. **OLED.** Glass forward, into its pocket. Run its four wires through the notch in the wall behind it into the battery bay.
-3. **Switch.** In the top half, push the switch up into its pocket at the top of the battery bay, lever through the slot, pins toward you. A dab of glue holds it.
+3. **Switch.** In the top half, push the switch up into its pocket at the top of the battery bay, lever through the slot, pins toward you. A piece of foam tape holds it, not glue.
 4. **XIAO.** Shorten the wires and solder as in [wiring.svg](wiring.svg), leaving about 30 mm of slack on the switch wires so the halves can open. The XIAO stands in its bay with the USB-C socket down through the floor opening. Wires between the bays run along the floor, through the notch under the screw post.
 5. **Antenna.** Lead it out through the small window at the top of the XIAO bay and stick the antenna on the housing's outer face. Cover it with black tape.
 6. **Battery.** Into the bottom of its bay, held with foam tape. Switch and solder joints sit above it.
@@ -176,7 +176,7 @@ Send `MIRROR H 0` (the module has two reflections), then `TEST`.
 | Nothing | Look into the cage from the front with the OLED on: you should see the lit lens. If not, the mirror is in backwards or the OLED is off |
 | Text mirrored or upside down | `MIRROR H 1` / `MIRROR V 1` |
 | A faint second copy of the text | The acrylic mirror's front surface. Live with it, or fit a first-surface mirror |
-| It is right | A drop of glue on the combiner in its groove, and one on each rail tongue |
+| It is right | Tape the combiner into its groove with a small piece of tape, and each rail tongue to the housing with a strip of foam tape. Nothing is glued: every printed part and every bought part can come out again |
 
 ## 8. Present with it
 
@@ -232,7 +232,7 @@ Check the event's rules first: some require presenting without notes or devices.
 | Glasses off after a break | Auto-off after 10 minutes without the ring: switch off and on |
 | Will not charge | The switch must be on: it sits between the cell and the XIAO |
 | Module slides on the arm | Thin foam tape inside the channel |
-| Image shakes when you move | Cage tongues not glued, or the module is loose on the arm |
+| Image shakes when you move | Cage tongues not taped, or the module is loose on the arm |
 
 ## 10. Optional: battery gauge
 
@@ -259,6 +259,7 @@ A pinch takes a photo, a server on your laptop asks a vision model what it shows
 | Seeed XIAO ESP32-S3 **Sense** | 1 | $14 | Replaces the plain XIAO. Comes with the camera board and camera |
 | MAX98357A I2S amplifier board | 1 | $4 | About 18 x 18 mm |
 | Bone-conduction transducer, 8 ohm | 1 | $7 | About 22 x 14.5 x 8 mm: measure yours |
+| *Alternative to the transducer:* 16 mm, 1 W, 8 ohm speaker (SP10-16mm-1W8R) | 1 | $1 | Same MAX98357A wiring. It is air-conducted, so it is audible to people next to you, and it is round (16 mm), so the transducer pocket in the print does not fit it: measure it and change the pocket before printing. Fine for the desk test of the audio path |
 | 3 mm LED + 220 ohm resistor | 1 | $1 | The capture light. Not optional |
 | LiPo 3.7 V, size 602030 (6 x 20 x 30 mm) | 1 | $6 | About 300 mAh, replaces the 401530 |
 | OV2640 camera on a longer flex (optional) | 1 | $5 | Only if the stock camera's flex does not reach the turret |
@@ -343,7 +344,7 @@ The ear pod: the temple arm snaps into the channel at the top, the transducer si
 
 Assembly differs from section 6 in four places:
 
-1. The XIAO Sense stands in the **front** bay, USB-C down. Lead the camera up into the turret, lens through the round hole, and hold it with a dab of glue or foam. If the flex does not reach, fit the longer one.
+1. The XIAO Sense stands in the **front** bay, USB-C down. Lead the camera up into the turret, lens through the round hole, and hold it with foam tape. If the flex does not reach, fit the longer one.
 2. The LED goes in the small hole beside the lens, facing forward.
 3. The battery lies against the inner wall of the rear bay with the amplifier against the outer wall. The switch sits past the battery's end, at the top.
 4. Lead the two transducer wires out through the notch at the back of the housing and along the arm to the ear pod. Stick the transducer into the pod's cup with double-sided tape, face toward your head, and slide the pod along the arm until it rests on the bone just in front of or above your ear.

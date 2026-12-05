@@ -44,7 +44,11 @@ CONFIGS = {
     "chunky frame": {"arm_t": 6, "arm_h": 12, "end_out": 3, "front_clear": 5, "pupil_in": 42},
     "vision": {"vision": "true"},
     "vision, chunky frame": {"vision": "true", "arm_t": 6, "arm_h": 12, "end_out": 3, "front_clear": 5, "pupil_in": 42},
+    "vision, C3 + round speaker": {"vision": "true", "c3": "true", "round_speaker": "true"},
 }
+# the camera-version housing carrying a C3 SuperMini: print parts (c3_shim and the two plugs are small, loose parts)
+C3_DEFS = {"vision": "true", "c3": "true", "round_speaker": "true"}
+C3_PARTS = ["top_print", "bottom_print", "ear_pod_print", "c3_shim", "lens_plug", "led_plug", "batt_lid"]
 
 
 def render(part, out, defs=None):
@@ -97,7 +101,8 @@ def main():
     out_dir = tmp if quick else os.path.join(HERE, "stl")
 
     print("print parts")
-    jobs = [(p, {}, "temple_") for p in PRINT_PARTS] + [(p, {"vision": "true"}, "temple_vision_") for p in VISION_PARTS]
+    jobs = ([(p, {}, "temple_") for p in PRINT_PARTS] + [(p, {"vision": "true"}, "temple_vision_") for p in VISION_PARTS]
+            + [(p, C3_DEFS, "temple_c3_") for p in C3_PARTS])
     for part, defs, prefix in jobs:
         path = os.path.join(out_dir, prefix + part.replace("_print", "") + ".stl")
         err, empty = render(part, path, defs)

@@ -56,6 +56,33 @@
 #include "lyra_jarvis.h"
 #include "../lib/lyra_lipo.h"
 
+// Optional chime through a MAX98357A + small speaker (-DLYRA_AUDIO; not with -DLYRA_VISION, which has its own audio).
+// Wire: BCLK, LRC, DIN below; VIN 3V3, GND, SD left open. Plays on every alert / answer and on the BEEP command.
+#if defined(LYRA_AUDIO) && !defined(LYRA_VISION) && (defined(LYRA_C3) || defined(LYRA_ESP32DEV))
+#include <ESP_I2S.h>
+#if defined(LYRA_C3)
+static constexpr int PIN_I2S_BCLK = 3, PIN_I2S_WS = 4, PIN_I2S_DOUT = 5;        // C3 SuperMini
+#else
+static constexpr int PIN_I2S_BCLK = 26, PIN_I2S_WS = 25, PIN_I2S_DOUT = 27;    // classic ESP32 DevKit
+#endif
+I2SClass chimeI2s; bool chimeUp = false;
+void chime(int hz, int ms) {
+  if (!chimeUp) {
+    chimeI2s.setPins(PIN_I2S_BCLK, PIN_I2S_WS, PIN_I2S_DOUT);
+    chimeUp = chimeI2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+    if (!chimeUp) return;
+  }
+  static int16_t buf[160];                                 // 10 ms of 16 kHz mono
+  float ph = 0, step = 2.0f * PI * hz / 16000.0f;
+  for (int t = 0; t < ms; t += 10) {
+    for (int i = 0; i < 160; i++) { buf[i] = (int16_t)(sinf(ph) * 6000); ph += step; }
+    chimeI2s.write((uint8_t*)buf, sizeof(buf));
+  }
+}
+#else
+inline void chime(int, int) {}
+#endif
+
 #define SVC_UUID "6E400201-B5A3-F393-E0A9-E50E24DCCA9E"
 #define RX_UUID  "6E400202-B5A3-F393-E0A9-E50E24DCCA9E"
 #define TX_UUID  "6E400203-B5A3-F393-E0A9-E50E24DCCA9E"
@@ -158,6 +185,7 @@ uint32_t noticeUntilMs = 0;
 bool noticeUp() { return noticeUntilMs && (int32_t)(noticeUntilMs - millis()) > 0; }
 void draw();
 void showAnswer(const char* text, uint32_t ms) {
+  chime(1200, 120);
   cues::wrap(text, COLS, CUE_LINES, &notice);
   noticeUntilMs = millis() + ms; if (!noticeUntilMs) noticeUntilMs = 1;
   draw();
@@ -416,6 +444,7 @@ void handleLine(String c) {
   else if (c == "BLANK") toggleBlank();
   else if (c == "RESET") { timerStartMs = 0; cur = 0; blanked = false; }
   else if (c == "TEST") testPattern = !testPattern;
+  else if (c == "BEEP") chime(1000, 300);
   else if (c == "MODE") toggleMode();
   else if (c.startsWith("MIRROR H ")) { mirrorH = c.endsWith("1"); saveSettings(); applyPanel(); }
   else if (c.startsWith("MIRROR V ")) { mirrorV = c.endsWith("1"); saveSettings(); applyPanel(); }
