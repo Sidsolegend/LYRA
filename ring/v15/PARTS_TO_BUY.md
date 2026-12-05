@@ -10,7 +10,7 @@ Buy extras: they're cents each, and a spare matters when one pings off the tweez
 |---|---|---|---|---|---|
 | U5 | TP4054 charger | C32574 | SOT-23-5 | 5 | $0.13 |
 | D2 | B5819WS diode | C64886 | SOD-323 | 5 | $0.03 |
-| C30 | 1 uF 0805 | C28323 | 0805 | 10 | $0.05 |
+| C30 | 1 uF 0805 | C116352 | 0805 | 10 | $0.05 |
 | C31 | 10 uF 0805 | C15850 | 0805 | 10 | $0.07 |
 | motor | LCM04084521-B1 brick motor 4.5 x 4.5 x 11.6 mm | C2992359 | wired | 3 | $1.14 |
 

@@ -8251,7 +8251,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C28323"
+		(property "LCSC" "C116352"
 			(at 0 0 90)
 			(layer "B.Fab")
 			(uuid "d0077597-82e5-49f2-b0db-041557da0274")

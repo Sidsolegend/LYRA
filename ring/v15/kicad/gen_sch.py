@@ -107,7 +107,7 @@ for side, n in (('L', 3),):                  # one touch chip: swipe dropped for
 TP('TP_CHGP', 'CHG_IN', 'lyra:BarePad_D2.0')
 TP('TP_CHGN', 'GND', 'lyra:BarePad_D2.0')
 P('D2', 'Device', 'D_Schottky_Small', 'B5819WS', 'Diode_SMD:D_SOD-323', 'C64886', {'1': 'VCHG', '2': 'CHG_IN'})  # reverse polarity
-C('C30', '1uF', 'C28323', 'VCHG', 'GND', FP_C8)
+C('C30', '1uF', 'C116352', 'VCHG', 'GND', FP_C8)
 P('U5', 'Battery_Management', 'LTC4054ES5-4.2', 'TP4054-42-SOT25R', 'Package_TO_SOT_SMD:SOT-23-5', 'C32574', {
     '1': 'CHRG_N', '2': 'GND', '3': 'VBAT', '4': 'VCHG', '5': 'PROG'})
 R('R30', '68k', 'C36871', 'PROG', 'GND')        # I = 1000 V / 68k = ~14.7 mA (0.49C: safe for cells rated 0.5C or 1C)

@@ -230,11 +230,23 @@ void loadConfigNVS() {
 }
 
 // =============================================================================
+RTC_DATA_ATTR static bool rtcColdBounce = false;
+
 void setup() {
+  // Cold boot (power-on, brown-out, software reset): starting the radio straight away runs its boot
+  // calibration, a current burst the 301012 cell (~5-7 ohm) can't supply: a brown-out loop on the bench test
+  // (lyra_celltest, 2026-11-26). After a deep-sleep wake the PHY skips that calibration (BLE starts after wakes OK on
+  // the same cell), so a cold boot first sleeps 50 ms and the radio only ever starts on a wake.
+  if (esp_reset_reason() != ESP_RST_DEEPSLEEP) {
+    rtcColdBounce = true;
+    esp_sleep_enable_timer_wakeup(50000ULL);
+    esp_deep_sleep_start();
+  }
+  bool coldBounce = rtcColdBounce; rtcColdBounce = false;
   Serial.begin(115200);
   systemBoot();
   ledInit(); hapticInit(); touchInit(); powerPinsInit();
-  WakeReason wr = wakeReason();
+  WakeReason wr = coldBounce ? WAKE_POWER_ON : wakeReason();   // the bounce's timer wake is not a dock check-in
 
   bool imuOk = lsmBringUp(LYRA_PIN_SDA, LYRA_PIN_SCL);
   if (!imuOk) Serial.println("# LSM6 IMU not found - check I2C (running as a v1.5 board: touch + charging still work)");

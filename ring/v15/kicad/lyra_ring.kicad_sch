@@ -5287,7 +5287,7 @@
         (font
           (size 1.27 1.27))
         (hide yes)))
-    (property "LCSC" "C28323"
+    (property "LCSC" "C116352"
       (at 429.26 147.32 0)
       (effects
         (font

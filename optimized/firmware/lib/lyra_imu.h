@@ -21,6 +21,19 @@
 #include <Arduino.h>
 #include <Wire.h>
 
+// nRF52 (Seeed XIAO) portability: the Adafruit/Seeed nRF52 core has no OUTPUT_OPEN_DRAIN
+// and Wire.begin() takes no pins (they are fixed by the variant). ESP32 behaviour unchanged.
+#ifndef LYRA_WIRE
+#define LYRA_WIRE Wire
+#endif
+#ifdef ARDUINO_ARCH_NRF52
+#define LYRA_PIN_OD OUTPUT
+#define LYRA_WIRE_BEGIN(sda, scl) LYRA_WIRE.begin()
+#else
+#define LYRA_PIN_OD OUTPUT_OPEN_DRAIN
+#define LYRA_WIRE_BEGIN(sda, scl) LYRA_WIRE.begin(sda, scl)
+#endif
+
 namespace lyra {
 
 // ---- fixed sensor configuration (identical across all four original sketches) --
@@ -86,13 +99,13 @@ inline uint8_t whoAmIRaw() {
 // clock SCL until SDA releases, then issue a STOP. Run BEFORE Wire.begin.
 // (Verbatim from newlyra_final.ino i2cBusRecover, lines 137-148.)
 inline void i2cBusRecover(int sda, int scl) {
-  pinMode(scl, OUTPUT_OPEN_DRAIN); pinMode(sda, INPUT_PULLUP);
+  pinMode(scl, LYRA_PIN_OD); pinMode(sda, INPUT_PULLUP);
   digitalWrite(scl, HIGH);
   for (int i = 0; i < 9 && digitalRead(sda) == LOW; i++) {
     digitalWrite(scl, LOW);  delayMicroseconds(5);
     digitalWrite(scl, HIGH); delayMicroseconds(5);
   }
-  pinMode(sda, OUTPUT_OPEN_DRAIN);            // STOP: SDA low->high while SCL high
+  pinMode(sda, LYRA_PIN_OD);            // STOP: SDA low->high while SCL high
   digitalWrite(sda, LOW);  delayMicroseconds(5);
   digitalWrite(scl, HIGH); delayMicroseconds(5);
   digitalWrite(sda, HIGH); delayMicroseconds(5);
@@ -122,8 +135,8 @@ inline bool initMPU() {
 inline bool mpuBringUp(int sda, int scl, int attempts = 10) {
   delay(400);                       // let the MPU rail + oscillator settle (cold-boot fix)
   i2cBusRecover(sda, scl);          // free a hung bus before Wire claims the pins
-  Wire.begin(sda, scl);
-  Wire.setClock(100000);            // 100 kHz: reliable on clones + dupont wiring
+  LYRA_WIRE_BEGIN(sda, scl);
+  LYRA_WIRE.setClock(100000);            // 100 kHz: reliable on clones + dupont wiring
 
   bool ok = false;
   for (int attempt = 1; attempt <= attempts && !ok; attempt++) {

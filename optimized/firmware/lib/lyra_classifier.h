@@ -19,7 +19,9 @@
 // =============================================================================
 #pragma once
 #include <Arduino.h>
-#include <Preferences.h>
+#ifdef ARDUINO_ARCH_ESP32
+#include <Preferences.h>      // NVS persistence is ESP32-only; nRF52 builds use compiled-in defaults
+#endif
 #include "lyra_features.h"
 
 namespace lyra {
@@ -153,6 +155,7 @@ inline int matchCustom(const GTemplate* customs, int count, const float* feat) {
   return best;
 }
 
+#ifdef ARDUINO_ARCH_ESP32
 // ---- shared NVS helpers -----------------------------------------------------
 // Namespace + keys shared by every build. Change #5 adds the six "t*" tree keys.
 #define LYRA_NVS_NS "lyracfg"
@@ -220,5 +223,7 @@ inline int loadCustomNVS(Preferences& prefs, GTemplate* customs) {
   }
   return n;
 }
+
+#endif  // ARDUINO_ARCH_ESP32
 
 }  // namespace lyra

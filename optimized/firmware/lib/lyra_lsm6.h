@@ -40,6 +40,9 @@
 #pragma once
 #include <Arduino.h>
 #include <Wire.h>
+#ifndef LYRA_WIRE
+#define LYRA_WIRE Wire
+#endif
 
 namespace lyra {
 
@@ -55,16 +58,20 @@ static constexpr float   LSM_GYRO_LSB_PER_DPS  = 1000.0f / 70.0f;   // 2000 dps:
 // on-finger capture says otherwise (flick must land on GY, twist on GZ - see
 // lyra_collect_serial and re-collect training data on the finger).
 struct AxisMap { uint8_t src[3]; int8_t sign[3]; };
+#ifdef LYRA_RING_AXES_OVERRIDE
+static constexpr AxisMap RING_AXES = LYRA_RING_AXES_OVERRIDE;   // per-build mapping (e.g. the XIAO nRF52840 build)
+#else
 static constexpr AxisMap RING_AXES = {{0, 1, 2}, {1, 1, 1}};
+#endif
 
 inline void lsmWrite(uint8_t reg, uint8_t v) {
-  Wire.beginTransmission(LSM_ADDR); Wire.write(reg); Wire.write(v); Wire.endTransmission();
+  LYRA_WIRE.beginTransmission(LSM_ADDR); LYRA_WIRE.write(reg); LYRA_WIRE.write(v); LYRA_WIRE.endTransmission();
 }
 inline bool lsmRead(uint8_t reg, uint8_t n, uint8_t* buf) {
-  Wire.beginTransmission(LSM_ADDR); Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom((int)LSM_ADDR, (int)n) != n) return false;
-  for (uint8_t i = 0; i < n; i++) buf[i] = Wire.read();
+  LYRA_WIRE.beginTransmission(LSM_ADDR); LYRA_WIRE.write(reg);
+  if (LYRA_WIRE.endTransmission(false) != 0) return false;
+  if (LYRA_WIRE.requestFrom((int)LSM_ADDR, (int)n) != n) return false;
+  for (uint8_t i = 0; i < n; i++) buf[i] = LYRA_WIRE.read();
   return true;
 }
 inline uint8_t lsmReg(uint8_t reg) { uint8_t v = 0; lsmRead(reg, 1, &v); return v; }
@@ -120,7 +127,11 @@ inline void lsmConfigureSleep() {
 }
 
 inline bool lsmBringUp(int sda, int scl, int attempts = 10) {
-  Wire.begin(sda, scl); Wire.setClock(400000);
+#ifdef ARDUINO_ARCH_NRF52
+  LYRA_WIRE.begin(); LYRA_WIRE.setClock(400000);
+#else
+  LYRA_WIRE.begin(sda, scl); LYRA_WIRE.setClock(400000);
+#endif
   for (int i = 0; i < attempts; i++) {
     uint8_t who = lsmReg(0x0F);
     if (who == LSM_WHO_AM_I || who == LSM_WHO_AM_I_DSV) {

@@ -23,7 +23,7 @@ Upload the files from `kicad/jlc/`:
 
 | Section | Settings |
 |---|---|
-| PCB | 4 layers, **1.0 mm**, green, **LeadFree HASL**, min via hole **0.3 mm** (the free size; the board only uses 0.3 mm drills), 4-wire Kelvin test **No**, material / via plating on the $0 defaults, qty 5 |
+| PCB | 4 layers, **1.0 mm**, green, **HASL (with lead)** (LeadFree drops the $2 offer: +$11; the board is fully enclosed, so leaded is fine), min via hole **0.3 mm** (the free size; the board only uses 0.3 mm drills), 4-wire Kelvin test **No**, material / via plating on the $0 defaults, qty 5 |
 | Stackup | **JLC04101H-3313** (it may only be selectable with impedance control on). Check the price doesn't change. |
 | Assembly | **Economic**, **top side only**, qty 2, confirm parts placement: Yes |
 
@@ -76,7 +76,7 @@ checkout. See `PARTS_TO_BUY.md`.
 |---|---|---|---|
 | U5 | TP4054 charger | C32574 | SOT-23-5 |
 | D2 | B5819WS diode | C64886 | SOD-323 |
-| C30 | 1 µF | C28323 | 0805 |
+| C30 | 1 µF | C116352 | 0805 |
 | C31 | 10 µF | C15850 | 0805 |
 
 All 4 sit on the strips round the battery (none under it). The ring leaves 2.0 mm under the board, and the
@@ -86,23 +86,42 @@ tallest of them stands 1.64 mm (from the 3D check).
 1. **Bottom parts:** U5, D2, C30, C31.
    - D2's stripe (cathode) goes on pad 1, the VCHG side.
    - Use flux, keep every joint low, and press each part flat while it cools.
-2. **Battery:** cut its leads to 3–5 mm and solder them to B+ / B−, keeping the joints flat.
-   - Leave the cell hanging off the board's edge on its leads for now.
-3. **First flash:** the 6 programming pads (TP_3V3 … TP_BOOT) end up **under the battery**, so flash before folding the cell under.
-   - Wire USB D+ / D− / GND to the pads; the battery powers the board.
+2. **First flash, on USB power (before the battery):** the 6 programming pads (TP_3V3 … TP_BOOT) end up **under the battery**.
+   - Wire USB D+ / D− / GND to the pads, and USB **5 V through a B5819WS** (a spare D2; stripe toward the board) to **B+**.
+     That puts ~4.7 V on B+, which is fine for the LDO (6 V max), the TP4054 BAT pin and the 1M/1M divider.
+   - Let it boot once and connect over BLE. **This first boot runs the radio's full calibration and saves it**.
+     The 301012 cell can't supply that burst: it brown-out looped on the bench, 2026-11-26. After this, the firmware
+     only starts the radio after a deep-sleep wake, which skips the calibration (BLE started fine after deep-sleep wakes on the same cell).
    - Don't feed 3.3 V into TP_3V3 with no battery: the regulator's output-discharge pulls against it.
-   - Later updates go over Bluetooth (`firmware/tools/ota_ring.py`).
-4. **Insulate:** put thin Kapton over the programming pads, then fold the battery under the board.
+   - Later updates go over Bluetooth (`firmware/tools/ota_ring.py`). They keep the saved calibration.
+     **Never erase the whole flash** after this step, or redo it on USB power.
+3. **Insulate:** unplug USB, then put thin Kapton over the programming pads.
+4. **Battery:** lay the cell in its final place under the board first (turned 90°, as in "Wired pads"), and only then
+   solder it. Cut the leads to **B+ about 2.5 mm, B− about 4.5 mm** and run each in a gentle S from the cell's end into
+   its pad, keeping the joints flat.
+   - Don't solder the cell hanging off the edge and fold it under afterwards. The fold bends each lead into a tight
+     U (0.6 mm radius; silicone wire needs at least 1.2 mm) that sticks out past the pad and hits the band's ledge
+     (`audit/INSERTION_CHECK.md`).
 5. **Motor:** solder the motor wires to M+ / M−. Keep **every wire joint under 0.8 mm** tall (stripped copper lying
    flat on the pad; the M+ joint sits over the motor). Put Kapton on the motor's top. Its leads leave the motor's
    end into a 1.2 mm space at the end of the pocket and bend straight up to the pads.
-6. **Charge rods:** solder the 2 mm brass rods onto the charge pads. The ring's 2.1 mm holes are loose, so the solder is what holds them. Each hole has a 3.2 mm × 1 mm relief under the board for the solder ring; keep the joint inside it. File the rod ends flush with the finger hole.
+6. **Charge rods:** solder the 2 mm brass rods onto the charge pads. The ring's 2.1 mm holes are loose, so the solder is what holds them. Each hole has a 3.2 mm × 1 mm relief under the board for the solder ring; keep the joint inside it. Leave the rod ends long for now; file them flush with the finger hole after step 8.
+   - Before step 8, run the `t5` hole test and drill both rod holes in the band to 2.1 mm. If they print 0.15 mm
+     small, the rods jam about 2 mm before the board seats.
 7. **Magnet:** glue the 3 × 1 mm magnet into its hole in the face plate, under the +y gem.
-8. **Into the band:** lower the board with the battery and motor hanging on their wires. The battery goes into
-   its pocket under the board, and the motor goes straight down through its slot beside the face. The board
+8. **Into the band:** lower the board straight down, with the battery soldered in place under it and the motor
+   hanging on its wires. The battery goes into its pocket under the board, and the motor goes straight down
+   through its slot beside the face. The board
    rests on its ledge, and the rods drop into their holes.
+   - Test-fit the bare board first. It has 0.15 mm per side nominally, so a slightly small print makes it a
+     zero-clearance fit; sand the band's opening lightly if it's tight.
+   - Hold the motor square while lowering: its slot has 0.2 mm of side clearance.
+   - Then file the rod ends flush with the finger hole.
 9. **Motor lid:** glue `6_motor_lid` over the motor: its plug drops into the slot, and its cap sits on the housing's
-   walls, flush on top and on the outside.
+   walls, flush on top and on the outside. Use a few spots of glue, not a full bead, so it can come off for repairs.
+10. **Face:** only after the lid, fit the face plate (with its magnet), diffuser, gems and lens. With the face plate
+    already on, the lid can't be lowered in. Again use spots of glue. To open the ring for rework, take off the face
+    plate, then the lid, then lift out the board; the cell, motor and rods come out with it.
 
 ### Wired pads (bottom side)
 - **B+ / B−** to the battery: 301012, turned 90°.
