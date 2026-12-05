@@ -60,9 +60,19 @@
 #define RX_UUID  "6E400202-B5A3-F393-E0A9-E50E24DCCA9E"
 #define TX_UUID  "6E400203-B5A3-F393-E0A9-E50E24DCCA9E"
 
+#if defined(LYRA_C3)
+static constexpr int PIN_SDA = 6, PIN_SCL = 7;           // desk-test build on an ESP32-C3 SuperMini
+#elif defined(LYRA_ESP32DEV)
+static constexpr int PIN_SDA = 21, PIN_SCL = 22;         // desk-test build on a classic ESP32 DevKit
+#else
 static constexpr int PIN_SDA = 5, PIN_SCL = 6;           // XIAO D4 / D5
+#endif
 static constexpr uint8_t OLED_ADDR = 0x3C;
+#ifdef LYRA_ESP32DEV
+static constexpr int PIN_VBAT = 34;                      // GPIO1 is UART TX on a classic ESP32; 34 is ADC1, input only
+#else
 static constexpr int PIN_VBAT = 1;                       // XIAO D0 (ADC1), 220k/220k divider
+#endif
 
 #ifdef LYRA_OLED_128X32
 static constexpr int RAM_W = 128, RAM_H = 32, W = 128, H = 32;
