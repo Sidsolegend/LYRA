@@ -54,3 +54,22 @@ LYRA_ring_prints/
 /paper/
 /research/lyra_multisubject.csv
 /*.bundle
+
+# Local print jobs, reference photos, licensed-model derivatives and tool junk
+/print_day/
+/ring/v15/paint_reference/
+/ring/v15/audit/**/*.stl
+/ring/v15/audit/**/*.scad
+/ring/v15/audit/**/*.out
+/ring/v15/audit/**/*.npz
+/ring/v15/audit/**/*.png
+/ring/v15/audit/**/*.step
+/ring/v15_nrf/audit/
+/ring/v15_nrf/out
+/optimized/glasses/research_notes/
+/optimized/result.json
+*.kicad_prl
+*.log
+*.pyc
+.DS_Store
+fp-info-cache
