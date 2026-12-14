@@ -1,6 +1,6 @@
 """
 test_classifier.py — tests for the LOSO harness / classifier logic in
-research/lyra_ml.py, runnable against research/lyra_multisubject.csv.
+research/lyra_ml.py, runnable against optimized/research/data_anon/lyra_multisubject_anon.csv.
 
 Covers:
   * load(): exact-duplicate de-duplication + GARBAGE->NONE truth normalization,
@@ -23,7 +23,7 @@ sys.path.insert(0, _RESEARCH)
 
 import lyra_ml  # noqa: E402
 
-CSV = os.path.join(_RESEARCH, "lyra_multisubject.csv")
+CSV = os.path.join(_ROOT, "optimized", "research", "data_anon", "lyra_multisubject_anon.csv")
 
 HEADER = ("subject,label,peakGyro,ratio,durationCount,gySigned,gzSigned,"
           "peakAccel,accelMean,accelStd,spikeCount,classified")

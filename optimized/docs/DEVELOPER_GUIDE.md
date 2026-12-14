@@ -62,7 +62,7 @@ Rules that made the existing dataset defensible — keep them:
   generalization; the paper's whole point is LOSO.
 - Hold still at boot (gyro zero) and re-run `@zero` if the device was bumped.
 
-Append the rows to a copy of `research/lyra_multisubject.csv` (same 12-column
+Append the rows to a copy of `optimized/research/data_anon/lyra_multisubject_anon.csv` (same 12-column
 header; the harness de-duplicates exact repeats and skips `#` comments).
 
 ### 2. Analyze — does the gesture separate at all?
@@ -137,7 +137,7 @@ Two options in the optimized build:
 
 ### 6. Update the record
 
-- Append the new data to `research/lyra_multisubject.csv` (the committed data
+- Append the new data to `optimized/research/data_anon/lyra_multisubject_anon.csv` (the committed data
   must keep regenerating the committed model — that invariant is the project).
 - Re-run `optimized/research/lyra_ml.py --markdown` and refresh the paper/README
   tables from its output; re-run `make_figures.py`.

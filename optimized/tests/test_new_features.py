@@ -28,7 +28,7 @@ import lyra_ml as core       # noqa: E402  (research engine)
 import lyra_config           # noqa: E402
 import lyra_to_ev3 as bridge # noqa: E402
 
-CSV = os.path.join(_ROOT, "research", "lyra_multisubject.csv")
+CSV = os.path.join(_ROOT, "optimized", "research", "data_anon", "lyra_multisubject_anon.csv")
 
 
 # --------------------------------------------------------------------------- #

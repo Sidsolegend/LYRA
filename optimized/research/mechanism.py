@@ -60,13 +60,13 @@ sys.path.append(_HERE)
 import lyra_ml as core            # noqa: E402  research/lyra_ml.py (engine)
 import firmware_port as fw        # noqa: E402  deployed-constant reference
 
-BB_CSV = os.path.join(_ROOT, "research", "lyra_multisubject.csv")
-WR_CSV = os.path.join(_ROOT, "optimized", "paper", "real_10subj.csv")
+BB_CSV = os.path.join(_ROOT, "optimized", "research", "data_anon", "lyra_multisubject_anon.csv")
+WR_CSV = os.path.join(_ROOT, "optimized", "research", "data_anon", "real_10subj.csv")
 FIGDIR = os.path.join(_HERE, "figures")
 
 # Complete breadboard subjects (the LOSO folds) and their wrist identities.
-BB_SUBJECTS = ["me", "mama", "papa"]
-TRIAD = {"me": ("A", "A"), "mama": ("B", "B"), "papa": ("C", "C")}
+BB_SUBJECTS = ["A", "B", "C"]
+TRIAD = {"A": ("A", "A"), "B": ("B", "B"), "C": ("C", "C")}
 
 # Hand-set rule constants (lyra_calibration_stream_new.ino 84, 89).
 HAND_SEP = 700.0     # PINCH_TWIST_BOUNDARY, "FIXED (project decision)"

@@ -25,13 +25,13 @@ exact stage-2 tree (including the high-branch `peakGyro <= 422.05` split and the
 research/lyra_ml.py engine default (min_leaf=4) the same data instead yields
 Twist 83 and a high-branch split of 490.1 — a real but NON-deployed tree, because
 the perfect 422.05 split leaves only 3 rows in one branch (one below min_leaf=4).
-See optimized/paper/ERRATA.md and PAPER_VERIFICATION.md for the full derivation.
+See the paper repo (lyra-imu-gesture) for the full derivation.
 
 Usage:
-  python3 optimized/research/lyra_ml.py research/lyra_multisubject.csv
-  python3 optimized/research/lyra_ml.py research/lyra_multisubject.csv --markdown
-  python3 optimized/research/lyra_ml.py research/lyra_multisubject.csv --json out.json
-  python3 optimized/research/lyra_ml.py research/lyra_multisubject.csv --depth 4
+  python3 optimized/research/lyra_ml.py optimized/research/data_anon/lyra_multisubject_anon.csv
+  python3 optimized/research/lyra_ml.py optimized/research/data_anon/lyra_multisubject_anon.csv --markdown
+  python3 optimized/research/lyra_ml.py optimized/research/data_anon/lyra_multisubject_anon.csv --json out.json
+  python3 optimized/research/lyra_ml.py optimized/research/data_anon/lyra_multisubject_anon.csv --depth 4
   python3 optimized/research/lyra_ml.py --depth 4 --emit        # firmware tree as C++
   python3 optimized/research/lyra_ml.py --min-leaf 4            # the non-deployed variant
 """
@@ -53,7 +53,7 @@ if _RESEARCH not in sys.path:
 import lyra_ml as core  # noqa: E402  (research/lyra_ml.py)
 
 GESTURES = ["FLICK", "TWIST", "PINCH", "NONE"]
-DEFAULT_CSV = os.path.join(_RESEARCH, "lyra_multisubject.csv")
+DEFAULT_CSV = os.path.join(_HERE, "data_anon", "lyra_multisubject_anon.csv")
 
 # Minimum-leaf-size the paper's tree and the DEPLOYED firmware were built with
 # (T6). The engine (research/lyra_ml.py) hard-codes 4 in build_tree(); this
@@ -206,7 +206,7 @@ def table2_markdown(results):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("csv", nargs="?", default=DEFAULT_CSV,
-                    help="dataset (default: research/lyra_multisubject.csv)")
+                    help="dataset (default: optimized/research/data_anon/lyra_multisubject_anon.csv)")
     ap.add_argument("--depth", type=int, default=3, help="stage-2 tree max depth")
     ap.add_argument("--min-leaf", type=int, default=DEFAULT_MIN_LEAF,
                     dest="min_leaf",

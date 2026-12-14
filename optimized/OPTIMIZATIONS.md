@@ -198,7 +198,7 @@ the reassembly buffer bounded; writes serialized with a 25 ms gap so
 are now logged instead of silently swallowed.
 
 **Why/Better.** These were the top-severity findings of the app audit
-(reviews/ENGINEERING_REVIEW.md §A): the original's caller `main.dart:112` had no
+(engineering review §A): the original's caller `main.dart:112` had no
 try/catch around a throwing `connect()` (:74, :99), and nothing anywhere
 reconnected. NOTE: like change #6, this file is inert until copied over the
 original (`main.dart` imports the original path) — adoption is a copy +
@@ -237,8 +237,7 @@ says changes every session), which also fixes the garbled `--pi-host` help strin
   every NONE-rejection branch, stage-1 finality, deployed-tree parity against the
   real CSV, GTemplate blob + wire round-trips.
 - `docs/ARCHITECTURE.md` (4 Mermaid diagrams), `docs/DEVELOPER_GUIDE.md`
-  (add-a-gesture end-to-end), `README_PROPOSED.md` (drop-in root README),
-  `reviews/` (ENGINEERING_REVIEW, ADMISSIONS_REVIEW, ROADMAP, TECH_DEBT, RISKS).
+  (add-a-gesture end-to-end), `README_PROPOSED.md` (drop-in root README).
 
 **Key finding surfaced (not silently "fixed"):** the committed harness+data
 regenerate the paper's Rules/tree/logistic rows exactly but the hybrid twist as

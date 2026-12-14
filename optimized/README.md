@@ -31,15 +31,11 @@ optimized/
 │   ├── firmware_port.py              Python reference port of the deployed firmware DSP/classifier
 │   ├── make_figures.py               regenerates 4 figures from the committed CSV
 │   └── figures/                      fig1..fig4 PNGs (all computed live from the data)
-├── tests/                            38 pytest tests (classifier, features, NONE-rejection,
+├── tests/                            102 pytest tests (classifier, features, NONE-rejection,
 │                                     GTemplate blob + wire round-trips)
 ├── docs/
 │   ├── ARCHITECTURE.md               Mermaid: system, classifier, calibration seq, GATT, EV3 path
 │   └── DEVELOPER_GUIDE.md            add a new gesture end-to-end (collect→analyze→emit→flash)
-├── reviews/
-│   ├── ENGINEERING_REVIEW.md         full audit with file:line findings (R/F/B/P/C/N/A/E/D series)
-│   ├── ADMISSIONS_REVIEW.md          impressive/weak/per-university + concrete actions
-│   ├── ROADMAP.md · TECH_DEBT.md · RISKS.md
 ├── README_PROPOSED.md                drop-in replacement for the root README
 ├── README.md
 └── OPTIMIZATIONS.md

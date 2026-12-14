@@ -31,10 +31,9 @@ python3 -m pytest optimized/tests/ -q
 
 from a full checkout of the repo (both `optimized/` and `research/` are
 required — the tests import `research/lyra_ml.py` and read
-`research/lyra_multisubject.csv`, the committed 419-row gesture dataset).
-This is the same command documented in `optimized/README.md` and used
-throughout `optimized/reviews/` (e.g. RISKS.md T6: "every dataset append ->
-re-run pytest + harness"); the workflow just automates running it.
+`optimized/research/data_anon/lyra_multisubject_anon.csv`, the committed
+419-row gesture dataset). This is the same command documented in
+`optimized/README.md`; the workflow just automates running it.
 
 ## Badge
 
@@ -46,17 +45,14 @@ the workflow file is renamed):
 [![LYRA tests](https://github.com/Sidsolegend/LYRA/actions/workflows/tests.yml/badge.svg)](https://github.com/Sidsolegend/LYRA/actions/workflows/tests.yml)
 ```
 
-Suggested placement: the top of the root `README.md` (or
-`README_PROPOSED.md`, since that file is the drop-in replacement candidate —
-see `optimized/reviews/ROADMAP.md` item 2), directly under the title, before
+Suggested placement: the top of the root `README.md`, directly under the title, before
 the project description.
 
 ## Notes
 
 - The workflow does not need a `requirements.txt`: the classifier, feature
   extraction, and LOSO harness under test are deliberately Python
-  stdlib-only (no numpy/pandas/scikit-learn — see
-  `optimized/guidebook/04_lyra_ml.md` and `research/lyra_ml.py`'s own
+  stdlib-only (no numpy/pandas/scikit-learn — see `research/lyra_ml.py`'s own
   docstring), so `pytest` is the only dependency the job installs.
 - This file was added under `optimized/` per the add-only rule for this
   folder; it does not modify anything outside `optimized/`, and nothing

@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(_HERE, "..", "research")))
 import firmware_port as fw  # noqa: E402
 import lyra_ml as core      # noqa: E402  (research/ engine)
 
-CSV = os.path.join(_ROOT, "research", "lyra_multisubject.csv")
+CSV = os.path.join(_ROOT, "optimized", "research", "data_anon", "lyra_multisubject_anon.csv")
 
 
 def _feat(**kw):
@@ -94,7 +94,7 @@ def test_deployed_classifier_on_committed_data():
     CSV and keep flick >= 99% — the qualitative claim of the paper, checked
     against the actual data rather than quoted numbers."""
     rows, _ = core.load(CSV)
-    lrows = [r for r in rows if r["subject"] in ("mama", "me", "papa")]
+    lrows = [r for r in rows if r["subject"] in ("A", "B", "C")]
     pairs = [(r["truth"], fw.classify_hybrid(r)) for r in lrows]
 
     def recall(g):

@@ -2,7 +2,8 @@
 """
 make_figures.py — regenerate the LYRA paper/README figures from the committed
 dataset. Every number in every figure is computed live from
-research/lyra_multisubject.csv by the same code path as the paper tables
+optimized/research/data_anon/lyra_multisubject_anon.csv by the same code path as the
+paper tables
 (research/lyra_ml.py engine + optimized/research/lyra_ml.py extensions).
 No hardcoded results.
 
@@ -44,7 +45,7 @@ ext = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ext)
 
 FIGDIR = os.path.join(_HERE, "figures")
-DEFAULT_CSV = os.path.join(_ROOT, "research", "lyra_multisubject.csv")
+DEFAULT_CSV = os.path.join(_ROOT, "optimized", "research", "data_anon", "lyra_multisubject_anon.csv")
 
 COLORS = {"FLICK": "#2f6fde", "TWIST": "#d95f02", "PINCH": "#1b9e77",
           "NONE": "#999999"}
@@ -128,12 +129,8 @@ def fig3_twist_per_subject(lrows, full, depth):
         for b in bars:
             ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.5,
                     f"{b.get_height():.0f}", ha="center", fontsize=9)
-    # anonymise for the figure, matching the paper: A = developer ("me"),
-    # then B, C for the remaining subjects in order.
-    ordered = (["me"] if "me" in full else []) + [s for s in full if s != "me"]
-    label_map = {s: chr(ord("A") + i) for i, s in enumerate(ordered)}
     ax.set_xticks(list(xs))
-    ax.set_xticklabels([f"held-out {label_map[s]}" for s in full])
+    ax.set_xticklabels([f"held-out {s}" for s in full])
     ax.set_ylabel("twist recall (%)")
     ax.set_ylim(0, 112)
     ax.set_title("Twist per held-out subject: recognition-limited error is\n"

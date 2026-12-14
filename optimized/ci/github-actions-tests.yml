@@ -1,12 +1,8 @@
 name: LYRA tests
 
-# What this runs: the 38 pytest tests in optimized/tests/, which pin the
-# firmware's DSP math, the two-stage classifier's boundaries, the GTemplate
-# NVS-blob layout, and the LOSO harness's CSV loading/accuracy arithmetic
-# (research/lyra_ml.py) against the committed dataset
-# (research/lyra_multisubject.csv). See optimized/reviews/RISKS.md T6: "every
-# dataset append -> re-run pytest + harness" — this workflow is that re-run,
-# automated.
+# What this runs: the pytest suite in optimized/tests/ (firmware DSP maths,
+# classifier boundaries, GTemplate blob layout, LOSO harness) against the
+# committed dataset optimized/research/data_anon/lyra_multisubject_anon.csv.
 #
 # Where this file goes: copy it to .github/workflows/tests.yml at the repo
 # root (see optimized/ci/README.md for the exact command). GitHub only picks
@@ -27,9 +23,8 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@v4
         # Full checkout (not sparse) is required: optimized/tests/*.py import
-        # research/lyra_ml.py and read research/lyra_multisubject.csv two
-        # directories above optimized/, so both optimized/ and research/ must
-        # be present in the same checkout.
+        # research/lyra_ml.py, so both optimized/ and research/ must be present
+        # in the same checkout.
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -40,7 +35,7 @@ jobs:
         run: python3 -m pip install --upgrade pip pytest
         # The classifier/features/LOSO code under test is deliberately
         # stdlib-only (no numpy/pandas/sklearn) — see research/lyra_ml.py's
-        # own docstring and optimized/guidebook/04_lyra_ml.md. pytest itself
+        # own docstring. pytest itself
         # is the only test-runner dependency.
 
       - name: Run LYRA test suite

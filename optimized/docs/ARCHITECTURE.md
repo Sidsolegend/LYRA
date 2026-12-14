@@ -39,7 +39,7 @@ flowchart LR
     EV3FW --> BRIDGE["bridge/lyra_to_ev3.py<br/>(Mac)"]
     BRIDGE -- "ssh → ssh → stdin" --> ARM3["ev3/lyra_arm.py<br/>(Pybricks on EV3)"]
     ARM3 --> MOTORS["base / lift / grip motors"]
-    COLLECT --> CSVDATA[("research/<br/>lyra_multisubject.csv")]
+    COLLECT --> CSVDATA[("optimized/research/data_anon/<br/>lyra_multisubject_anon.csv")]
     CSVDATA --> ML["research/lyra_ml.py<br/>LOSO harness → emits stage-2 tree as C++"]
     ML -. "trained splits<br/>transcribed into firmware" .-> CLF
 ```

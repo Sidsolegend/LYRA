@@ -249,8 +249,6 @@ def test2(data, pairs, P):
             clf = DecisionTreeClassifier(max_depth=depth, min_samples_leaf=leaf, random_state=int(rng.integers(1e9)))
             clf.fit(trainX[idx], trainy[idx])
             margin = float(np.median(path_margin(clf, Xi)))
-            shared_i = np.isin(yi, list(set(trainy)))
-            acc_b = float(np.mean(clf.predict(Xi[shared_i]) == yi[shared_i]))
             for ss in sessions:
                 Xd, yd = data[(subj, ss)]
                 keep = np.isin(yd, list(set(yi) & set(trainy)))
@@ -261,7 +259,7 @@ def test2(data, pairs, P):
     groups = defaultdict(list)
     for r in rows:
         groups[(r["subj"], r["sess"])].append(r)
-    rhos, rhos_d = [], []
+    rhos = []
     for k in sorted(groups):
         g = groups[k]
         rho = spearman([r["margin"] for r in g], [r["drop"] for r in g])
