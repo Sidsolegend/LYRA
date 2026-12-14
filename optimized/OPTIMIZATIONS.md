@@ -237,7 +237,7 @@ says changes every session), which also fixes the garbled `--pi-host` help strin
   every NONE-rejection branch, stage-1 finality, deployed-tree parity against the
   real CSV, GTemplate blob + wire round-trips.
 - `docs/ARCHITECTURE.md` (4 Mermaid diagrams), `docs/DEVELOPER_GUIDE.md`
-  (add-a-gesture end-to-end), `README_PROPOSED.md` (drop-in root README).
+  (add-a-gesture end-to-end).
 
 **Key finding surfaced (not silently "fixed"):** the committed harness+data
 regenerate the paper's Rules/tree/logistic rows exactly but the hybrid twist as

@@ -36,7 +36,6 @@ optimized/
 ├── docs/
 │   ├── ARCHITECTURE.md               Mermaid: system, classifier, calibration seq, GATT, EV3 path
 │   └── DEVELOPER_GUIDE.md            add a new gesture end-to-end (collect→analyze→emit→flash)
-├── README_PROPOSED.md                drop-in replacement for the root README
 ├── README.md
 └── OPTIMIZATIONS.md
 ```
