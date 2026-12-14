@@ -349,6 +349,28 @@ Assembly differs from section 6 in four places:
 3. The battery lies against the inner wall of the rear bay with the amplifier against the outer wall. The switch sits past the battery's end, at the top.
 4. Lead the two transducer wires out through the notch at the back of the housing and along the arm to the ear pod. Stick the transducer into the pod's cup with double-sided tape, face toward your head, and slide the pod along the arm until it rests on the bone just in front of or above your ear.
 
+### C3 build (before the Sense arrives)
+
+The same housing with `vision = true, c3 = true, round_speaker = true`, exported as `temple_c3_*.stl`. Every part comes out again: the housing closes with the 4 M2x10 screws, and nothing is glued.
+
+| Part | How it is held |
+| --- | --- |
+| C3 SuperMini | Stands in the front bay, USB-C down through the floor. `c3_spacer` goes behind it and `c3_shim` in front. Both cover only the middle of the board, so both pad rows stay free for solder joints and wires. Take both out when the Sense goes in |
+| OLED | Pocket between the halves; two ribs behind the board's side edges stop it sliding back. **Clip the header pins to about 1 mm** and solder the wires straight on: there is 2 mm behind the board at the header rows, not room for a plug |
+| Amp (MAX98357A) | Its two side edges slide into slots on the outer wall and sit on a ledge 3.5 mm above the floor. Its parts face the battery. Keep the outer 0.5 mm of each side edge free of parts. Wire it with no terminal block. If your board is a different size, set `amp_guides_on = false` and hold it with foam tape |
+| Battery (602030) | Lies against the inner wall, leads at the back end, pointing up. Lift it out through the roof hatch. A floor rib stops it sliding back, and the lid presses it down and holds it against the wall |
+| Battery lid | Press it into the roof slot until the two bumps click under the roof. Lift it out with a nail under the flange's back end |
+| Battery plug | A mated JST-PH 2.0 pair stands behind the amp, under the hatch, so you can unplug the cell without opening the housing |
+| Lens | Presses into its ring past three crush ribs |
+| Cage | A low bump on its upper tongue pinches it in the slot: push the cage in or out to focus, and it stays where you leave it. Too stiff or too loose: print a spare with `cage_pinch` 0.15 or 0.35 |
+| Slide switch | Push it up into the top half between the inner wall and the wedge until it clicks past the ridge under it. Its lever goes through the roof slot |
+| Lens and LED plugs | Press in from outside. Prise them out for the Sense |
+| 16 mm speaker | Snaps into the ear pod's cup past a lip on its front edge |
+
+Wires run along the floor under the amp, under the screw post between the bays, and through the back wall from the OLED. The speaker wires go over the amp, round the far end of the battery under the switch, and out of the notch at the back. `verify.py` checks these runs and the solder-joint room as keep-outs, and `b3d_check.py` (run it with `ring/.venv/bin/python`) checks the assembly again in OpenCascade: each part is held within 0.6 mm in every direction, and each one slides in and out along its way with only the pieces that are already in place.
+
+Print everything **without supports**, in the orientation exported. The spots the overhang check flags are bridges (the roof, the slot ceilings and the screw counterbores), and the P1S bridges them. Supports inside the rail, mirror and amp slots would be very hard to get out.
+
 ### Before you wear it around people
 
 - The LED is lit whenever the camera is powered. Do not cover it or remove it.

@@ -15,6 +15,9 @@ What it checks:
        fc_frame  printed plastic vs your temple arm, end piece and lens
        fc_beam   printed plastic vs the light path, OLED to pupil
        fc_pod    the ear pod vs the transducer and the arm
+       fc_loose  the C3 build's loose parts (spacer, shim, battery lid) vs the housing and cage
+   fc_parts also covers the keep-outs: solder joints behind the OLED, C3 and amp, the battery plug pair,
+   and the wire runs between the bays.
 Faces that only touch export as zero-volume slivers, so "empty" means a volume
 under 0.01 mm^3.
 
@@ -36,7 +39,7 @@ PRINT_PARTS = ["top_print", "bottom_print", "cage_print",
                "head_top_print", "head_bottom_print", "clip_coupon"]
 # the camera version: same file with vision=true, exported as temple_vision_*.stl
 VISION_PARTS = ["top_print", "bottom_print", "ear_pod_print"]
-FIT_CHECKS = ["fc_parts", "fc_frame", "fc_beam", "fc_pod"]
+FIT_CHECKS = ["fc_parts", "fc_frame", "fc_beam", "fc_pod", "fc_loose"]
 CONFIGS = {
     "default (f=40)": {},
     "f=25 lens": {"focus": 23},
@@ -46,9 +49,9 @@ CONFIGS = {
     "vision, chunky frame": {"vision": "true", "arm_t": 6, "arm_h": 12, "end_out": 3, "front_clear": 5, "pupil_in": 42},
     "vision, C3 + round speaker": {"vision": "true", "c3": "true", "round_speaker": "true"},
 }
-# the camera-version housing carrying a C3 SuperMini: print parts (c3_shim and the two plugs are small, loose parts)
+# the camera-version housing carrying a C3 SuperMini: print parts (spacer, shim, lid and the two plugs are small, loose parts)
 C3_DEFS = {"vision": "true", "c3": "true", "round_speaker": "true"}
-C3_PARTS = ["top_print", "bottom_print", "ear_pod_print", "c3_shim", "lens_plug", "led_plug", "batt_lid"]
+C3_PARTS = ["top_print", "bottom_print", "ear_pod_print", "c3_shim", "c3_spacer", "lens_plug", "led_plug", "batt_lid"]
 
 
 def render(part, out, defs=None):
