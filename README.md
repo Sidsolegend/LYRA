@@ -196,6 +196,10 @@ pinch = grip), and live sessions can be recorded as replayable routines. See
 - Breadboard-validated; not yet tested across grip angles, walking, or
   multi-day wear.
 
+## Credits
+
+The ring face and band are based on "Guardians of Oa's Green Lantern Ring" from MakerWorld, and the lantern charging dock on "John Stewart Power Battery" by PropCulture3D (MakerWorld). Both use MakerWorld's personal-use licence, so my modified meshes aren't included here; `ring/build_ring.py` and `ring/lantern/build_dock.py` rebuild them from the original files. The electronics, PCB, firmware, dock fittings and fit changes are my own.
+
 ## License
 
 See [`LICENSE`](LICENSE).

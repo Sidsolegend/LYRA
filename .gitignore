@@ -73,3 +73,8 @@ LYRA_ring_prints/
 *.pyc
 .DS_Store
 fp-info-cache
+
+# Modified MakerWorld ring meshes (personal-use licence): rebuilt locally by ring/build_ring.py
+/ring/lyra_band_US10.stl
+/ring/lyra_band_US10_PRINT.stl
+/ring/lyra_logo_frame_hollow.stl
