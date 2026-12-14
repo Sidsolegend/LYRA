@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="1020" viewBox="0 0 1020 1020" font-family="Helvetica, Arial, sans-serif">
+<rect width="1020" height="1020" fill="#ffffff"/>
+<g transform="translate(0,0)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<circle cx="132" cy="120" r="10.4" fill="#4FC3F7" opacity="0.28"/><circle cx="132" cy="120" r="4" fill="#4FC3F7"/><circle cx="148" cy="128" r="2" fill="#d9dde3"/><circle cx="141" cy="138" r="2" fill="#d9dde3"/><circle cx="158" cy="133" r="2" fill="#d9dde3"/><circle cx="170" cy="146" r="2" fill="#d9dde3"/><circle cx="186" cy="140" r="2" fill="#d9dde3"/><circle cx="176" cy="127" r="2" fill="#d9dde3"/><polyline points="132,120 148,128 141,138 132,120" fill="none" stroke="#9aa3ad" stroke-width="0.7"/><polyline points="148,128 158,133 176,127 186,140 170,146 158,133" fill="none" stroke="#9aa3ad" stroke-width="0.7"/>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">1. Constellation</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Lyra stars on top; Vega is a light</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Jarvis: Vega glows when it listens</text>
+</g>
+<g transform="translate(340,0)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<line x1="196" y1="109" x2="196" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="202" y1="109" x2="202" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="208" y1="109" x2="208" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="214" y1="109" x2="214" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="220" y1="109" x2="220" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="226" y1="109" x2="226" y2="149" stroke="#a9b0b8" stroke-width="1.6"/>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">2. Lyre strings</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Grooves over the touch slider</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Jarvis: strum to scroll HUD cards</text>
+</g>
+<g transform="translate(680,0)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<rect x="140" y="110" width="52" height="38" rx="3" fill="#4a4e55"/><text x="166" y="133" font-size="11" fill="#c9ced4" text-anchor="middle" letter-spacing="2">LYRA</text>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">3. Minimal facet</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Smooth band, one flat top facet</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Jarvis: tap facet to talk, discreet</text>
+</g>
+<g transform="translate(0,340)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<line x1="110" y1="129" x2="230" y2="129" stroke="#4FC3F7" stroke-width="9" opacity="0.28"/><line x1="110" y1="129" x2="230" y2="129" stroke="#4FC3F7" stroke-width="3"/>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">4. Light seam</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Thin glowing line all the way round</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Jarvis: seam colour = Jarvis state</text>
+</g>
+<g transform="translate(340,340)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<rect x="110" y="105" width="15" height="48" fill="#2a2d32"/><rect x="125" y="105" width="15" height="48" fill="#3d4148"/><rect x="140" y="105" width="15" height="48" fill="#2a2d32"/><rect x="155" y="105" width="15" height="48" fill="#3d4148"/><rect x="170" y="105" width="15" height="48" fill="#2a2d32"/><rect x="185" y="105" width="15" height="48" fill="#3d4148"/><rect x="200" y="105" width="15" height="48" fill="#2a2d32"/><rect x="155" y="105" width="15" height="48" fill="#5a6470"/>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">5. Faceted</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Flat angled faces, hides print lines</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Jarvis: one shiny facet is the pad</text>
+</g>
+<g transform="translate(680,340)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<circle cx="166" cy="129" r="13" fill="none" stroke="#4FC3F7" stroke-width="8" opacity="0.25"/><circle cx="166" cy="129" r="13" fill="none" stroke="#4FC3F7" stroke-width="2.5"/>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">6. Halo</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">A small ring of light on top</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Jarvis: halo spins while it thinks</text>
+</g>
+<g transform="translate(0,680)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<rect x="108" y="105" width="124" height="9" rx="4" fill="#5b6068"/><rect x="108" y="144" width="124" height="9" rx="4" fill="#5b6068"/><rect x="108" y="116" width="124" height="26" fill="#25282d"/>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">7. Twin rails</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Raised edges, thumb runs in a track</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Glasses: precise teleprompter scroll</text>
+</g>
+<g transform="translate(340,680)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+<rect x="125" y="22" width="90" height="215" rx="40" fill="#E8C9A8"/>
+<rect x="138" y="30" width="64" height="40" rx="18" fill="#efd9c2"/>
+<rect x="108" y="105" width="124" height="48" rx="12" fill="#33363b"/>
+<rect x="214" y="105" width="18" height="48" rx="8" fill="#22252a"/>
+<rect x="112" y="108" width="100" height="4" rx="2" fill="#ffffff" opacity="0.12"/>
+<circle cx="132" cy="120" r="10.4" fill="#4FC3F7" opacity="0.28"/><circle cx="132" cy="120" r="4" fill="#4FC3F7"/><circle cx="148" cy="128" r="2" fill="#d9dde3"/><circle cx="141" cy="138" r="2" fill="#d9dde3"/><circle cx="158" cy="133" r="2" fill="#d9dde3"/><circle cx="170" cy="146" r="2" fill="#d9dde3"/><circle cx="186" cy="140" r="2" fill="#d9dde3"/><circle cx="176" cy="127" r="2" fill="#d9dde3"/><polyline points="132,120 148,128 141,138 132,120" fill="none" stroke="#9aa3ad" stroke-width="0.7"/><polyline points="148,128 158,133 176,127 186,140 170,146 158,133" fill="none" stroke="#9aa3ad" stroke-width="0.7"/><line x1="196" y1="109" x2="196" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="202" y1="109" x2="202" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="208" y1="109" x2="208" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="214" y1="109" x2="214" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="220" y1="109" x2="220" y2="149" stroke="#a9b0b8" stroke-width="1.6"/><line x1="226" y1="109" x2="226" y2="149" stroke="#a9b0b8" stroke-width="1.6"/>
+<text x="240" y="100" font-size="11" fill="#888780">thumb side</text><line x1="240" y1="104" x2="226" y2="116" stroke="#888780" stroke-width="1"/>
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">8. My pick: 1 + 2</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Stars on top, strings on the side</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">LYRA engraved inside the band</text>
+</g>
+<g transform="translate(680,680)">
+<rect x="6" y="6" width="328" height="328" rx="14" fill="#f6f5f1" stroke="#d3d1c7"/>
+
+
+
+
+
+<text x="30" y="48" font-size="18" font-weight="bold" fill="#2C2C2A">What the light means</text><circle cx="44" cy="82" r="15.600000000000001" fill="#4FC3F7" opacity="0.28"/><circle cx="44" cy="82" r="6" fill="#4FC3F7"/><text x="62" y="87" font-size="14" fill="#444441">blue: Jarvis is listening</text><circle cx="44" cy="114" r="15.600000000000001" fill="#9C8CFF" opacity="0.28"/><circle cx="44" cy="114" r="6" fill="#9C8CFF"/><text x="62" y="119" font-size="14" fill="#444441">purple pulse: Jarvis thinking</text><circle cx="44" cy="146" r="15.600000000000001" fill="#5DCAA5" opacity="0.28"/><circle cx="44" cy="146" r="6" fill="#5DCAA5"/><text x="62" y="151" font-size="14" fill="#444441">green: answer is on the glasses</text><circle cx="44" cy="178" r="15.600000000000001" fill="#EF9F27" opacity="0.28"/><circle cx="44" cy="178" r="6" fill="#EF9F27"/><text x="62" y="183" font-size="14" fill="#444441">amber: someone needs you</text><text x="30" y="216" font-size="13" fill="#5F5E5A">Every design: buzz = Jarvis event,</text><text x="30" y="234" font-size="13" fill="#5F5E5A">swipe = scroll glasses, tap = talk</text>
+
+<text x="170.0" y="262" font-size="19" font-weight="bold" fill="#2C2C2A" text-anchor="middle">Jarvis + glasses</text>
+<text x="170.0" y="288" font-size="14" fill="#5F5E5A" text-anchor="middle">Same controls on every design</text>
+<text x="170.0" y="310" font-size="14" fill="#185FA5" text-anchor="middle">Only the look changes</text>
+</g>
+</svg>

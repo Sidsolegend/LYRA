@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1360" viewBox="0 0 680 680" font-family="Helvetica, Arial, sans-serif">
+<rect width="680" height="680" fill="#ffffff"/><g transform="translate(0,130)">
+<path d="M172 220 a128 128 0 1 0 256 0 a128 128 0 1 0 -256 0 M203 220 a97 97 0 1 0 194 0 a97 97 0 1 0 -194 0" fill="#d9d7cf" fill-rule="evenodd" stroke="#5F5E5A" stroke-width="0.5"/>
+<circle cx="300" cy="220" r="103" fill="none" stroke="#5F5E5A" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M189.4 210.3 A111 111 0 0 1 410.6 210.3" fill="none" stroke="#EF9F27" stroke-width="15" stroke-linecap="round"/>
+<path d="M321.7 96.9 A125 125 0 0 1 420.7 187.6" fill="none" stroke="#378ADD" stroke-width="3" stroke-linecap="round"/>
+<path d="M215 291.4 A111 111 0 0 1 190.1 235.4" fill="none" stroke="#1D9E75" stroke-width="16"/>
+<path d="M407.1 259 A114 114 0 0 1 365.4 313.4" fill="none" stroke="#7F77DD" stroke-width="22"/>
+<path d="M321.6 321.7 A104 104 0 0 1 278.4 321.7" fill="none" stroke="#D85A30" stroke-width="14"/>
+<path d="M313.6 317 A98 98 0 0 1 286.4 317" fill="none" stroke="#85B7EB" stroke-width="3"/>
+<circle cx="247.4" cy="318.9" r="4" fill="#5F5E5A"/><circle cx="231" cy="308.3" r="4" fill="#5F5E5A"/>
+<g font-size="12" fill="#5F5E5A">
+<text x="300" y="216" text-anchor="middle">Index finger</text><text x="300" y="234" text-anchor="middle">about US 9-9.5</text>
+<text x="300" y="72" text-anchor="middle">Back of hand</text><text x="300" y="372" text-anchor="middle">Palm</text>
+<text x="150" y="138" text-anchor="end">20 mAh, 1.5 mm</text><text x="150" y="278" text-anchor="end">ISP1807, 8x8 mm</text>
+<text x="450" y="126">Thumb swipes here</text><text x="450" y="224">Traces only</text>
+<text x="450" y="294">Plus driver chip</text><text x="450" y="396">Window to skin</text>
+</g>
+<g font-size="14" fill="#2C2C2A" font-weight="bold">
+<text x="150" y="120" text-anchor="end">Curved cell</text><text x="150" y="260" text-anchor="end">nRF52840 module</text>
+<text x="150" y="334" text-anchor="end">Charge contacts</text><text x="450" y="108">Touch slider</text>
+<text x="450" y="206">Flex strip</text><text x="450" y="276">Haptic motor (LRA)</text><text x="450" y="378">Heart rate + temp</text>
+</g>
+<g stroke="#888780" stroke-width="0.7" stroke-dasharray="3 2">
+<line x1="215" y1="148.6" x2="156" y2="124"/><line x1="198.6" y1="265.2" x2="156" y2="265"/><line x1="231" y1="312" x2="156" y2="330"/>
+<line x1="388.4" y1="131.6" x2="444" y2="112"/><line x1="403" y1="220" x2="444" y2="210"/><line x1="389.8" y1="290.2" x2="444" y2="280"/><line x1="300" y1="331" x2="444" y2="380"/>
+</g>
+</g></svg>
