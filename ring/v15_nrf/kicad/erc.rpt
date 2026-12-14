@@ -1,0 +1,29 @@
+ERC report (2026-11-27T02:44:03, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[lib_symbol_issues]: The current configuration does not include the symbol library 'lyra'
+    ; warning
+    @(119.38 mm, 119.38 mm): Symbol U1 [NRF52840_QFN48]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'lyra'
+    ; warning
+    @(276.86 mm, 147.32 mm): Symbol U3 [TTP223]
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(312.42 mm, 109.22 mm): Symbol U2 Pin 1 [SDO/SA0, Bidirectional, Line]
+    @(25.40 mm, 279.40 mm): Symbol #FLG01 Pin 1 [Power output, Line]
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(312.42 mm, 111.76 mm): Symbol U2 Pin 2 [SDX, Bidirectional, Line]
+    @(25.40 mm, 279.40 mm): Symbol #FLG01 Pin 1 [Power output, Line]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'lyra'
+    ; warning
+    @(327.66 mm, 208.28 mm): Symbol U6 [LDO_X2SON4]
+
+ ** ERC messages: 5  Errors 0  Warnings 5
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

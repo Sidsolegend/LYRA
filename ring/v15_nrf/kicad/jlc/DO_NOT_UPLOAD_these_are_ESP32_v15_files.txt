@@ -1,0 +1,3 @@
+These files are COPIES of the ESP32-C3 v1.5 order files (copied when ring/v15 was duplicated to start the nRF board).
+They are NOT the nRF52840 board. Do not upload them to JLC as the nRF board.
+The nRF board has no export yet: it is still being routed (nrf_routed.kicad_pcb).

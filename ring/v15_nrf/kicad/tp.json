@@ -1,0 +1,1839 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-16T01:41:31",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.6",
+    "schematic_parity": [],
+    "source": "tp.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'FILL_GND_F' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 90.093997,
+                        "y": 90.307666
+                    },
+                    "uuid": "a110f02b-4e53-4def-b97b-08857afb4f32"
+                },
+                {
+                    "description": "Zone 'FILL_GND_B' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 90.093997,
+                        "y": 90.307666
+                    },
+                    "uuid": "2be44245-8822-469d-93e1-160f44c81812"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'FILL_GND_F' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 90.093997,
+                        "y": 90.307666
+                    },
+                    "uuid": "a110f02b-4e53-4def-b97b-08857afb4f32"
+                },
+                {
+                    "description": "Zone 'FILL_GND_F' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 90.093997,
+                        "y": 90.307666
+                    },
+                    "uuid": "a110f02b-4e53-4def-b97b-08857afb4f32"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [3V3] on F.Cu, length 0.4426 mm",
+                    "pos": {
+                        "x": 93.55,
+                        "y": 93.8151
+                    },
+                    "uuid": "88992758-e4f7-4d97-91e1-07e73db42bc1"
+                },
+                {
+                    "description": "Track [3V3] on F.Cu, length 0.4803 mm",
+                    "pos": {
+                        "x": 92.3027,
+                        "y": 94.2854
+                    },
+                    "uuid": "b835dafd-7081-4da9-bb60-1fbe84561354"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 3 [3V3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 99.5685,
+                        "y": 103.5
+                    },
+                    "uuid": "c40fc629-b67e-4920-a056-b8255197a2a1"
+                },
+                {
+                    "description": "Pad 2 [3V3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 100.0685,
+                        "y": 103.5
+                    },
+                    "uuid": "7bbb3c7d-3046-4475-a32b-1efe7946984a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [3V3] of U1 on F.Cu",
+                    "pos": {
+                        "x": 100.0685,
+                        "y": 103.5
+                    },
+                    "uuid": "7bbb3c7d-3046-4475-a32b-1efe7946984a"
+                },
+                {
+                    "description": "Track [3V3] on F.Cu, length 0.2121 mm",
+                    "pos": {
+                        "x": 99.843997,
+                        "y": 102.707666
+                    },
+                    "uuid": "ec53ca06-5849-459c-bfcd-9b8de86152a0"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [TOUCH_L] on F.Cu, length 0.2828 mm",
+                    "pos": {
+                        "x": 94.393997,
+                        "y": 96.707666
+                    },
+                    "uuid": "25b12e36-ed88-43b7-b85a-03311af0fce5"
+                },
+                {
+                    "description": "Track [TOUCH_L] on F.Cu, length 1.2000 mm",
+                    "pos": {
+                        "x": 99.743997,
+                        "y": 100.407666
+                    },
+                    "uuid": "fe16a6e2-02f5-40c5-9e88-456df1ed1e53"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [EN] on F.Cu, length 0.1426 mm",
+                    "pos": {
+                        "x": 92.76,
+                        "y": 102.95
+                    },
+                    "uuid": "9ef62c09-49a1-4c2a-b4de-0718f6a5609c"
+                },
+                {
+                    "description": "Track [EN] on In2.Cu, length 0.1278 mm",
+                    "pos": {
+                        "x": 95.457,
+                        "y": 102.8492
+                    },
+                    "uuid": "ff9dc34d-4ee5-49ce-8b9a-300437300515"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on B.Cu, length 2.1731 mm",
+                    "pos": {
+                        "x": 95.493997,
+                        "y": 99.157665
+                    },
+                    "uuid": "d5ac62fe-edaa-4f50-b662-8c9a46f0f324"
+                },
+                {
+                    "description": "Track [IMU_INT1] on B.Cu, length 1.8111 mm",
+                    "pos": {
+                        "x": 96.593997,
+                        "y": 95.157665
+                    },
+                    "uuid": "56cd0206-877f-4177-a4df-7129f79c6adf"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on In2.Cu, length 1.9000 mm",
+                    "pos": {
+                        "x": 96.993997,
+                        "y": 99.957666
+                    },
+                    "uuid": "66f4208b-9965-4a49-9210-2029fb245e40"
+                },
+                {
+                    "description": "Track [IMU_INT1] on F.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 96.893997,
+                        "y": 99.707666
+                    },
+                    "uuid": "70e58357-1d3f-49ce-9295-ae6b1017368d"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on In2.Cu, length 1.9000 mm",
+                    "pos": {
+                        "x": 96.993997,
+                        "y": 99.957666
+                    },
+                    "uuid": "66f4208b-9965-4a49-9210-2029fb245e40"
+                },
+                {
+                    "description": "Track [IMU_INT1] on In2.Cu, length 0.2121 mm",
+                    "pos": {
+                        "x": 96.793997,
+                        "y": 100.057666
+                    },
+                    "uuid": "b4beff4c-b13f-4a5a-a0e5-23f76be85312"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [MOTOR_PWM] on F.Cu, length 0.8193 mm",
+                    "pos": {
+                        "x": 105.36,
+                        "y": 100.03
+                    },
+                    "uuid": "b6169eb4-e571-4077-ab60-25270ba6dd94"
+                },
+                {
+                    "description": "Track [MOTOR_PWM] on F.Cu, length 1.4500 mm",
+                    "pos": {
+                        "x": 96.368546,
+                        "y": 104.7
+                    },
+                    "uuid": "088ecd82-8365-48c9-a885-7fd351be7652"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [SCL] on F.Cu, length 0.3000 mm",
+                    "pos": {
+                        "x": 91.743997,
+                        "y": 99.657665
+                    },
+                    "uuid": "4a37fbbd-bdb2-4f50-a8d9-ec7d080ec73a"
+                },
+                {
+                    "description": "Via [SCL] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 95.568546,
+                        "y": 106.2
+                    },
+                    "uuid": "f62f73bc-e95c-465b-8082-22e7b9fc3c35"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [SCL] on F.Cu, length 0.6522 mm",
+                    "pos": {
+                        "x": 95.9775,
+                        "y": 92.7
+                    },
+                    "uuid": "80531367-058d-4351-b0f5-9782cc3b90e9"
+                },
+                {
+                    "description": "Track [SCL] on In2.Cu, length 3.2696 mm",
+                    "pos": {
+                        "x": 98.393997,
+                        "y": 91.407665
+                    },
+                    "uuid": "56580309-6d4c-45ce-81c3-3068237415b0"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [SCL] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 105.743997,
+                        "y": 91.757666
+                    },
+                    "uuid": "ab7a5009-7a98-47b1-a564-c77bb8373986"
+                },
+                {
+                    "description": "Track [SCL] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 105.943997,
+                        "y": 91.807666
+                    },
+                    "uuid": "0e2c3049-814e-41dd-a4de-9884d8542d7f"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [XTAL_P] on F.Cu, length 0.2200 mm",
+                    "pos": {
+                        "x": 105.45,
+                        "y": 102.7
+                    },
+                    "uuid": "5f95c5ea-d2f4-4362-907d-53e7dd1641b2"
+                },
+                {
+                    "description": "Track [XTAL_P] on F.Cu, length 0.3000 mm",
+                    "pos": {
+                        "x": 102.7,
+                        "y": 103.0
+                    },
+                    "uuid": "5b79a3cf-862e-4be2-88ce-7792c9fe75cf"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 3 [TPAD_L] of U3 on F.Cu",
+                    "pos": {
+                        "x": 94.5,
+                        "y": 95.6475
+                    },
+                    "uuid": "6baf76a7-43c8-4a9e-9b7d-dbc60d733366"
+                },
+                {
+                    "description": "Pad 1 [TPAD_L] of TP_TL on F.Cu",
+                    "pos": {
+                        "x": 100.6103,
+                        "y": 96.8084
+                    },
+                    "uuid": "838189f1-ce1a-451d-82d9-02ac4b6c7faf"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [VBAT] on In2.Cu, length 1.6192 mm",
+                    "pos": {
+                        "x": 103.8295,
+                        "y": 93.7587
+                    },
+                    "uuid": "499dd55f-ec42-4aff-9b46-f24a0fab73d1"
+                },
+                {
+                    "description": "Track [VBAT] on F.Cu, length 0.0977 mm",
+                    "pos": {
+                        "x": 103.8295,
+                        "y": 95.3779
+                    },
+                    "uuid": "14b43292-3c38-4e24-9006-d4812819a518"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [VBAT] on F.Cu, length 0.0977 mm",
+                    "pos": {
+                        "x": 103.8295,
+                        "y": 95.3779
+                    },
+                    "uuid": "14b43292-3c38-4e24-9006-d4812819a518"
+                },
+                {
+                    "description": "Track [VBAT] on B.Cu, length 1.8079 mm",
+                    "pos": {
+                        "x": 103.8295,
+                        "y": 95.3779
+                    },
+                    "uuid": "203928fb-8399-4cd9-b400-556564f85cc4"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [VCHG] on In2.Cu, length 0.9361 mm",
+                    "pos": {
+                        "x": 101.118997,
+                        "y": 108.557666
+                    },
+                    "uuid": "a5868b36-9875-41ae-9aef-f9883fac86d2"
+                },
+                {
+                    "description": "Track [VCHG] on In2.Cu, length 7.4046 mm",
+                    "pos": {
+                        "x": 102.193997,
+                        "y": 106.032666
+                    },
+                    "uuid": "23b31b16-a712-46a9-a316-08b925fb953a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [CHG_IN] on B.Cu, length 0.8515 mm",
+                    "pos": {
+                        "x": 101.893997,
+                        "y": 91.357666
+                    },
+                    "uuid": "9dafb38a-85eb-4f01-a095-c3b7b788eaa4"
+                },
+                {
+                    "description": "Track [CHG_IN] on In2.Cu, length 6.4207 mm",
+                    "pos": {
+                        "x": 91.543997,
+                        "y": 96.357666
+                    },
+                    "uuid": "19774eac-2ef3-459b-a5a6-0c052c02a3b4"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Tracks crossing",
+            "items": [
+                {
+                    "description": "Track [CHRG_N] on In2.Cu, length 2.6419 mm",
+                    "pos": {
+                        "x": 105.8069,
+                        "y": 91.485
+                    },
+                    "uuid": "bf972902-9a9c-48ea-af18-81dd221efc5f"
+                },
+                {
+                    "description": "Track [SCL] on In2.Cu, length 5.1500 mm",
+                    "pos": {
+                        "x": 105.693997,
+                        "y": 91.707666
+                    },
+                    "uuid": "fb6e6825-5032-43e9-b91e-e05edcaa01f3"
+                }
+            ],
+            "severity": "error",
+            "type": "tracks_crossing"
+        },
+        {
+            "description": "Tracks crossing",
+            "items": [
+                {
+                    "description": "Track [VBAT] on In2.Cu, length 1.9687 mm",
+                    "pos": {
+                        "x": 105.2216,
+                        "y": 92.3666
+                    },
+                    "uuid": "6bde6331-03df-4726-bccd-4dbd18087ec8"
+                },
+                {
+                    "description": "Track [CHRG_N] on In2.Cu, length 5.9877 mm",
+                    "pos": {
+                        "x": 103.9388,
+                        "y": 93.3531
+                    },
+                    "uuid": "cdb4a42d-9029-4f2b-8da8-abcb563bd871"
+                }
+            ],
+            "severity": "error",
+            "type": "tracks_crossing"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.1000 mm; actual 0.0594 mm)",
+            "items": [
+                {
+                    "description": "Track [CHRG_N] on B.Cu, length 4.7011 mm",
+                    "pos": {
+                        "x": 101.5592,
+                        "y": 91.1483
+                    },
+                    "uuid": "6dcd7189-6c03-4120-a2d1-1a73f7de2cfb"
+                },
+                {
+                    "description": "Track [CHG_IN] on B.Cu, length 0.8515 mm",
+                    "pos": {
+                        "x": 101.893997,
+                        "y": 91.357666
+                    },
+                    "uuid": "9dafb38a-85eb-4f01-a095-c3b7b788eaa4"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 98.8185,
+                        "y": 105.95
+                    },
+                    "uuid": "1c78953d-6b49-4f2d-8a7c-f7abbe40bfca"
+                },
+                {
+                    "description": "Footprint Y1",
+                    "pos": {
+                        "x": 103.55,
+                        "y": 104.75
+                    },
+                    "uuid": "b53c8b8d-ef45-4406-bc36-7161dc61b374"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint Y1",
+                    "pos": {
+                        "x": 103.55,
+                        "y": 104.75
+                    },
+                    "uuid": "b53c8b8d-ef45-4406-bc36-7161dc61b374"
+                },
+                {
+                    "description": "Footprint C12",
+                    "pos": {
+                        "x": 105.45,
+                        "y": 103.4
+                    },
+                    "uuid": "cdf9998f-2faf-496d-917e-a482c622eaf1"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint Y1",
+                    "pos": {
+                        "x": 103.55,
+                        "y": 104.75
+                    },
+                    "uuid": "b53c8b8d-ef45-4406-bc36-7161dc61b374"
+                },
+                {
+                    "description": "Footprint L3",
+                    "pos": {
+                        "x": 103.5,
+                        "y": 102.2
+                    },
+                    "uuid": "fecffad3-c979-4c58-9def-f3bf6a13c727"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'FILL_GND_F' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 90.093997,
+                        "y": 90.307666
+                    },
+                    "uuid": "a110f02b-4e53-4def-b97b-08857afb4f32"
+                },
+                {
+                    "description": "Pad 2 [GND] of C33 on F.Cu",
+                    "pos": {
+                        "x": 107.36,
+                        "y": 91.22
+                    },
+                    "uuid": "de6691da-1c20-445d-8c9c-b03869ac1c88"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'FILL_GND_F' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 90.093997,
+                        "y": 90.307666
+                    },
+                    "uuid": "a110f02b-4e53-4def-b97b-08857afb4f32"
+                },
+                {
+                    "description": "Pad 2 [GND] of C1 on F.Cu",
+                    "pos": {
+                        "x": 95.19,
+                        "y": 100.345
+                    },
+                    "uuid": "4d3f8e28-d955-4581-bbb9-67041b93447a"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [3V3] on F.Cu, length 0.1156 mm",
+                    "pos": {
+                        "x": 100.6264,
+                        "y": 100.0004
+                    },
+                    "uuid": "3f918922-9b21-427a-839b-5ae117d455d1"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [TOUCH_L] on F.Cu, length 0.2828 mm",
+                    "pos": {
+                        "x": 94.393997,
+                        "y": 96.707666
+                    },
+                    "uuid": "25b12e36-ed88-43b7-b85a-03311af0fce5"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [TOUCH_L] on F.Cu, length 1.2000 mm",
+                    "pos": {
+                        "x": 99.743997,
+                        "y": 100.407666
+                    },
+                    "uuid": "fe16a6e2-02f5-40c5-9e88-456df1ed1e53"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [TOUCH_L] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 99.07,
+                        "y": 102.7
+                    },
+                    "uuid": "3d9c6b67-d63e-4360-b777-6ef47fbc4b38"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on F.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 96.893997,
+                        "y": 99.707666
+                    },
+                    "uuid": "70e58357-1d3f-49ce-9295-ae6b1017368d"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on B.Cu, length 1.8111 mm",
+                    "pos": {
+                        "x": 96.593997,
+                        "y": 95.157665
+                    },
+                    "uuid": "56cd0206-877f-4177-a4df-7129f79c6adf"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on B.Cu, length 2.1731 mm",
+                    "pos": {
+                        "x": 95.493997,
+                        "y": 99.157665
+                    },
+                    "uuid": "d5ac62fe-edaa-4f50-b662-8c9a46f0f324"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on In2.Cu, length 1.9000 mm",
+                    "pos": {
+                        "x": 96.993997,
+                        "y": 99.957666
+                    },
+                    "uuid": "66f4208b-9965-4a49-9210-2029fb245e40"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [IMU_INT1] on In2.Cu, length 0.2121 mm",
+                    "pos": {
+                        "x": 96.793997,
+                        "y": 100.057666
+                    },
+                    "uuid": "b4beff4c-b13f-4a5a-a0e5-23f76be85312"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [MOTOR_PWM] on In2.Cu, length 0.3220 mm",
+                    "pos": {
+                        "x": 104.7807,
+                        "y": 98.4658
+                    },
+                    "uuid": "22b2263f-80f2-4f74-beb6-c18469dc4ad2"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [MOTOR_PWM] on In2.Cu, length 0.7498 mm",
+                    "pos": {
+                        "x": 94.9185,
+                        "y": 104.2057
+                    },
+                    "uuid": "4112c464-e850-4466-a868-8ba5d74519a9"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SDA] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 92.493997,
+                        "y": 96.557666
+                    },
+                    "uuid": "2aa48196-bd3e-49ca-882c-cfd25eea4631"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SDA] on In2.Cu, length 3.7604 mm",
+                    "pos": {
+                        "x": 95.2053,
+                        "y": 92.85
+                    },
+                    "uuid": "e5a0daf1-9dee-4ff0-82a2-c5ecae0d6dba"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SCL] on F.Cu, length 0.3000 mm",
+                    "pos": {
+                        "x": 91.743997,
+                        "y": 99.657665
+                    },
+                    "uuid": "4a37fbbd-bdb2-4f50-a8d9-ec7d080ec73a"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SCL] on F.Cu, length 0.1696 mm",
+                    "pos": {
+                        "x": 95.3253,
+                        "y": 92.7
+                    },
+                    "uuid": "bd50a639-8b02-4518-8e88-1a63a4630f92"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SCL] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 105.943997,
+                        "y": 91.807666
+                    },
+                    "uuid": "0e2c3049-814e-41dd-a4de-9884d8542d7f"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SCL] on In2.Cu, length 3.2696 mm",
+                    "pos": {
+                        "x": 98.393997,
+                        "y": 91.407665
+                    },
+                    "uuid": "56580309-6d4c-45ce-81c3-3068237415b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SCL] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 105.743997,
+                        "y": 91.757666
+                    },
+                    "uuid": "ab7a5009-7a98-47b1-a564-c77bb8373986"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [XTAL_P] on F.Cu, length 0.3000 mm",
+                    "pos": {
+                        "x": 102.7,
+                        "y": 103.0
+                    },
+                    "uuid": "5b79a3cf-862e-4be2-88ce-7792c9fe75cf"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [VBAT] on F.Cu, length 0.0977 mm",
+                    "pos": {
+                        "x": 103.8295,
+                        "y": 95.3779
+                    },
+                    "uuid": "14b43292-3c38-4e24-9006-d4812819a518"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [VBAT] on B.Cu, length 1.8079 mm",
+                    "pos": {
+                        "x": 103.8295,
+                        "y": 95.3779
+                    },
+                    "uuid": "203928fb-8399-4cd9-b400-556564f85cc4"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [VBAT] on In2.Cu, length 1.6192 mm",
+                    "pos": {
+                        "x": 103.8295,
+                        "y": 93.7587
+                    },
+                    "uuid": "499dd55f-ec42-4aff-9b46-f24a0fab73d1"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [VCHG] on In2.Cu, length 7.4046 mm",
+                    "pos": {
+                        "x": 102.193997,
+                        "y": 106.032666
+                    },
+                    "uuid": "23b31b16-a712-46a9-a316-08b925fb953a"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [VCHG] on In2.Cu, length 0.9361 mm",
+                    "pos": {
+                        "x": 101.118997,
+                        "y": 108.557666
+                    },
+                    "uuid": "a5868b36-9875-41ae-9aef-f9883fac86d2"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [CHG_IN] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 95.093997,
+                        "y": 91.007666
+                    },
+                    "uuid": "810e0ef3-2fb9-40ad-8eb7-9443724241ec"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [CHG_IN] on B.Cu, length 0.8515 mm",
+                    "pos": {
+                        "x": 101.893997,
+                        "y": 91.357666
+                    },
+                    "uuid": "9dafb38a-85eb-4f01-a095-c3b7b788eaa4"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C13",
+                    "pos": {
+                        "x": 104.07,
+                        "y": 107.45
+                    },
+                    "uuid": "01f1ebef-6ec2-429d-8406-236600f2ce50"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C17",
+                    "pos": {
+                        "x": 91.22,
+                        "y": 92.21
+                    },
+                    "uuid": "04e2aa79-18ae-49ae-9c48-f64c8853e438"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'QFN-32-1EP_5x5mm_P0.5mm_EP3.7x3.7mm' does not match copy in library 'Package_DFN_QFN'",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 98.8185,
+                        "y": 105.95
+                    },
+                    "uuid": "1c78953d-6b49-4f2d-8a7c-f7abbe40bfca"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C51",
+                    "pos": {
+                        "x": 93.65,
+                        "y": 97.18
+                    },
+                    "uuid": "22292782-2e06-4b55-9b20-bdbd2ee52efc"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'TouchHalfRing_L' does not match copy in library 'lyra'",
+            "items": [
+                {
+                    "description": "Footprint TP_TL",
+                    "pos": {
+                        "x": 100.6103,
+                        "y": 96.8084
+                    },
+                    "uuid": "37cc7e9f-f654-45f5-bd50-81326833c7c8"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R8",
+                    "pos": {
+                        "x": 91.8,
+                        "y": 97.65
+                    },
+                    "uuid": "3bf97ae7-3f75-4dbf-a4fe-ec2b826487c8"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C33",
+                    "pos": {
+                        "x": 107.36,
+                        "y": 91.7
+                    },
+                    "uuid": "48242894-bacb-44c5-9335-b453e16ac009"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'Texas_X2SON-4_1x1mm_P0.65mm' does not match copy in library 'Package_SON'",
+            "items": [
+                {
+                    "description": "Footprint U6",
+                    "pos": {
+                        "x": 102.82,
+                        "y": 94.54
+                    },
+                    "uuid": "568126e8-8cdf-4d07-94b5-0920306f59b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C5",
+                    "pos": {
+                        "x": 93.85,
+                        "y": 104.2
+                    },
+                    "uuid": "585681dc-03b8-4c02-8381-dc4e26df4901"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R50",
+                    "pos": {
+                        "x": 93.85,
+                        "y": 100.8
+                    },
+                    "uuid": "59244e3b-36dd-445c-a066-6044668e12f3"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 92.76,
+                        "y": 103.46
+                    },
+                    "uuid": "5ce208b6-f58e-4201-91ea-fe1d83cf68e2"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'LED_0805_2012Metric' does not match copy in library 'LED_SMD'",
+            "items": [
+                {
+                    "description": "Footprint LED1",
+                    "pos": {
+                        "x": 100.0185,
+                        "y": 101.0
+                    },
+                    "uuid": "65359ee4-630b-4def-b210-44ea7cddec4a"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R32",
+                    "pos": {
+                        "x": 105.67,
+                        "y": 92.16
+                    },
+                    "uuid": "737efc61-bb94-407b-b354-c5456236f8f4"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R30",
+                    "pos": {
+                        "x": 99.1,
+                        "y": 94.0
+                    },
+                    "uuid": "75f776aa-98ed-49a7-8ad0-943091d439fb"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C7",
+                    "pos": {
+                        "x": 94.65,
+                        "y": 108.85
+                    },
+                    "uuid": "87fce9f4-8721-44f6-8749-936efd22f3ef"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R40",
+                    "pos": {
+                        "x": 104.85,
+                        "y": 100.03
+                    },
+                    "uuid": "97547e2a-3571-4954-ab87-57942ce9ff3d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R3",
+                    "pos": {
+                        "x": 92.6,
+                        "y": 106.2
+                    },
+                    "uuid": "a4d38b89-cc95-42a6-9c33-7046f319e32d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C6",
+                    "pos": {
+                        "x": 92.55,
+                        "y": 108.85
+                    },
+                    "uuid": "ab81126d-c06b-4dc6-980e-371b6c21bef1"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R41",
+                    "pos": {
+                        "x": 106.88,
+                        "y": 103.14
+                    },
+                    "uuid": "ae0d2cdf-662c-4de9-8789-fed9e0ae92ed"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'SOT-23' does not match copy in library 'Package_TO_SOT_SMD'",
+            "items": [
+                {
+                    "description": "Footprint Q1",
+                    "pos": {
+                        "x": 106.47,
+                        "y": 94.71
+                    },
+                    "uuid": "aedd7eaf-0a7d-46cf-ac28-74b636ac8f16"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'Crystal_SMD_3225-4Pin_3.2x2.5mm' does not match copy in library 'Crystal'",
+            "items": [
+                {
+                    "description": "Footprint Y1",
+                    "pos": {
+                        "x": 103.55,
+                        "y": 104.75
+                    },
+                    "uuid": "b53c8b8d-ef45-4406-bc36-7161dc61b374"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 104.73,
+                        "y": 101.13
+                    },
+                    "uuid": "b68dce5a-b06b-4cfe-bd05-0941479fd36d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C8",
+                    "pos": {
+                        "x": 101.02,
+                        "y": 93.65
+                    },
+                    "uuid": "bf40c4b9-f99e-429f-8160-dcec04a3be87"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'SOT-23-6' does not match copy in library 'Package_TO_SOT_SMD'",
+            "items": [
+                {
+                    "description": "Footprint U3",
+                    "pos": {
+                        "x": 93.55,
+                        "y": 94.51
+                    },
+                    "uuid": "c6384087-d5cf-4fcf-ae3e-2113f76f85c4"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R31",
+                    "pos": {
+                        "x": 102.53,
+                        "y": 92.72
+                    },
+                    "uuid": "ca36b398-a7c1-41aa-be1e-ae5f2a1a1f93"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C16",
+                    "pos": {
+                        "x": 94.33,
+                        "y": 91.85
+                    },
+                    "uuid": "cba5824d-fada-4fab-b0be-cd551779d110"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 95.19,
+                        "y": 101.12
+                    },
+                    "uuid": "cbb5b5f6-e20a-4161-8793-c9774c8ec41b"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C12",
+                    "pos": {
+                        "x": 105.45,
+                        "y": 103.4
+                    },
+                    "uuid": "cdf9998f-2faf-496d-917e-a482c622eaf1"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C4",
+                    "pos": {
+                        "x": 102.77,
+                        "y": 101.12
+                    },
+                    "uuid": "e2d28c28-37cf-4f64-a2cb-0f8d0ac5e7b8"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y' does not match copy in library 'Package_LGA'",
+            "items": [
+                {
+                    "description": "Footprint U2",
+                    "pos": {
+                        "x": 96.89,
+                        "y": 92.7
+                    },
+                    "uuid": "e4cdc5ab-043e-442e-a607-b0914d7c522d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 97.25,
+                        "y": 100.96
+                    },
+                    "uuid": "e6814ea1-2c10-420c-a1a3-0c0720b9d508"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R9",
+                    "pos": {
+                        "x": 92.11,
+                        "y": 99.36
+                    },
+                    "uuid": "ed830388-1ce1-45cb-ad40-2af314e142be"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C32",
+                    "pos": {
+                        "x": 93.41,
+                        "y": 98.26
+                    },
+                    "uuid": "eee9fc25-9fa9-4c65-85ee-0b2286631155"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C11",
+                    "pos": {
+                        "x": 91.69,
+                        "y": 102.36
+                    },
+                    "uuid": "f688ce61-6200-4299-b3b9-88b910eff978"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'D_SOD-323' does not match copy in library 'Diode_SMD'",
+            "items": [
+                {
+                    "description": "Footprint D1",
+                    "pos": {
+                        "x": 107.4,
+                        "y": 100.4
+                    },
+                    "uuid": "f7d85965-2a96-4d70-8751-eed73bca19c6"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'Johanson_2450AT18x100' does not match copy in library 'RF_Antenna'",
+            "items": [
+                {
+                    "description": "Footprint AE1",
+                    "pos": {
+                        "x": 107.45,
+                        "y": 108.25
+                    },
+                    "uuid": "f85af28b-c446-4c18-ada9-220aa3c4f4e7"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R33",
+                    "pos": {
+                        "x": 104.11,
+                        "y": 91.65
+                    },
+                    "uuid": "f9a24591-6114-4bbe-b7cc-c52dfcf3abf5"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R2",
+                    "pos": {
+                        "x": 93.8,
+                        "y": 106.2
+                    },
+                    "uuid": "ff53eeeb-d12d-47e2-bc5c-65e6675aee44"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'D_SOD-323' does not match copy in library 'Diode_SMD'",
+            "items": [
+                {
+                    "description": "Footprint D2",
+                    "pos": {
+                        "x": 92.6,
+                        "y": 98.2
+                    },
+                    "uuid": "248cbb29-ef32-4c59-8e9d-3a04cf742a11"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C31",
+                    "pos": {
+                        "x": 94.35,
+                        "y": 92.85
+                    },
+                    "uuid": "6e779787-873e-4059-b9a9-ebe4725f6bb0"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'SOT-23-5' does not match copy in library 'Package_TO_SOT_SMD'",
+            "items": [
+                {
+                    "description": "Footprint U5",
+                    "pos": {
+                        "x": 99.9,
+                        "y": 92.62
+                    },
+                    "uuid": "8daec022-9e7b-402f-b997-b4e76e1b1cd2"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C30",
+                    "pos": {
+                        "x": 93.15,
+                        "y": 107.07
+                    },
+                    "uuid": "c3533557-f8ec-4ded-a7b1-d48e0736da0e"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5000 mm)",
+            "items": [
+                {
+                    "description": "PCB text 'B-' on B.Silkscreen",
+                    "pos": {
+                        "x": 92.55,
+                        "y": 96.75
+                    },
+                    "uuid": "369de9d5-e47e-4f24-b4c4-fa57f25dab47"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5000 mm)",
+            "items": [
+                {
+                    "description": "PCB text 'B+' on B.Silkscreen",
+                    "pos": {
+                        "x": 92.55,
+                        "y": 102.45
+                    },
+                    "uuid": "512d59b5-8f3b-4c98-8927-b201bfca6b82"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5000 mm)",
+            "items": [
+                {
+                    "description": "PCB text '-' on B.Silkscreen",
+                    "pos": {
+                        "x": 96.618546,
+                        "y": 93.85
+                    },
+                    "uuid": "d9a3ec3b-1d88-49a1-8014-71f1df18f529"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5000 mm)",
+            "items": [
+                {
+                    "description": "PCB text '+' on B.Silkscreen",
+                    "pos": {
+                        "x": 103.418546,
+                        "y": 93.85
+                    },
+                    "uuid": "73d83020-7772-409b-b501-7ea614fa6553"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5000 mm)",
+            "items": [
+                {
+                    "description": "PCB text 'M-' on B.Silkscreen",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 93.1
+                    },
+                    "uuid": "bb11225d-b4f6-4554-92cf-0de9f1b0bac7"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.5000 mm)",
+            "items": [
+                {
+                    "description": "PCB text 'M+' on B.Silkscreen",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 94.7
+                    },
+                    "uuid": "4ff939ef-db6e-47ff-b9b7-d3c92cafef00"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'B-' on B.Silkscreen",
+                    "pos": {
+                        "x": 92.55,
+                        "y": 96.75
+                    },
+                    "uuid": "369de9d5-e47e-4f24-b4c4-fa57f25dab47"
+                },
+                {
+                    "description": "Pad 2 [CHG_IN] of D2 on B.Cu",
+                    "pos": {
+                        "x": 92.6,
+                        "y": 97.15
+                    },
+                    "uuid": "36933a34-7507-4f1c-9bea-03a1ac2f0e22"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'M-' on B.Silkscreen",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 93.1
+                    },
+                    "uuid": "bb11225d-b4f6-4554-92cf-0de9f1b0bac7"
+                },
+                {
+                    "description": "Pad 1 [VBAT] of TP_MP on B.Cu",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 93.4
+                    },
+                    "uuid": "37515b21-b83c-48a9-bc2b-c9e786477837"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}

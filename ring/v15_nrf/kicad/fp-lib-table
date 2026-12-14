@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "lyra") (type "KiCad") (uri "${KIPRJMOD}/lyra.pretty") (options "") (descr "LYRA ring custom pads (bare pads, touch half rings, battery tab pads)"))
+)
