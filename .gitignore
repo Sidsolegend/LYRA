@@ -30,3 +30,27 @@ IMG_*.heic
 
 # print bundle for the ring (derived from the personal-use HBO ring and lantern models): never commit
 LYRA_ring_prints/
+
+# Personal, paper-draft and admissions material: kept local, never published
+/165510-*.pdf
+/87544-*.pdf
+/CREST_STUDENT_PROFILE_FORM*.docx
+/Copy of CREST_STUDENT_PROFILE_FORM.docx
+/LYRAmanuscript.*
+/RISK_ASSESSMENT.docx
+/TIMELINE.docx
+/consent_form.docx
+/app/CLAUDE.md
+/app/NOTES.md
+/lyra-ring-plan.old.md
+/media/
+/optimized/COMMIT_PLAN.md
+/optimized/admissions/
+/optimized/crest/
+/optimized/guidebook/
+/optimized/paper/
+/optimized/reviews/
+/optimized/youtube/
+/paper/
+/research/lyra_multisubject.csv
+/*.bundle
