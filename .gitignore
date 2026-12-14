@@ -46,7 +46,9 @@ LYRA_ring_prints/
 /media/
 /optimized/COMMIT_PLAN.md
 /optimized/admissions/
-/optimized/crest/
+/optimized/crest/*
+!/optimized/crest/CREST_GOLD_REPORT.md
+!/optimized/crest/CREST_GOLD_REPORT.pdf
 /optimized/guidebook/
 /optimized/paper/
 /optimized/reviews/
