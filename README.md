@@ -1,5 +1,7 @@
 # LYRA
 
+**Take it apart in 3D in your browser:** [v1](https://sidbansal.me/projects/lyra-v1.html) · [v2](https://sidbansal.me/projects/lyra-v2.html)
+
 **An app-free wrist gesture controller with an on-device hybrid classifier —
 and a leave-one-subject-out study you can re-run from this repo in one command.**
 
